@@ -1,93 +1,103 @@
 import logging
-from typing import List, Annotated
-from fastapi import FastAPI, Depends, HTTPException, UploadFile as UF, File
+from functools import lru_cache
+from typing import Annotated
+
+import fitz
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse  
+from fastapi.responses import StreamingResponse
 from pydantic import WithJsonSchema
 
-# --- LOAD ENV VARS BEFORE IMPORTING YOUR AI ENGINE ---
-from dotenv import load_dotenv
-load_dotenv()
-# -----------------------------------------------------
-
-# Local application imports
+from app.engine import BiomedicalAIEngine, ManualConflict
 from app.models import ChatRequest, ChatResponse
-from app.engine import BiomedicalAIEngine
-from app.utils import process_pdf 
+from app.utils import process_pdf
 
-logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+ManualFile = Annotated[UploadFile, WithJsonSchema({"type": "string", "format": "binary"})]
 
-
-# Forces Swagger to recognize the upload as a file picker instead of an array<string>
-UploadFile = Annotated[UF, WithJsonSchema({"type": "string", "format": "binary"})]
-# ------------------------------
-
-app = FastAPI(title="Enterprise Biomedical AI Service", version="1.0.0")
-
+app = FastAPI(title="Biomedical Equipment AI Assistant", version="1.1.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], 
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-def get_ai_engine():
+
+@lru_cache
+def _build_engine():
     return BiomedicalAIEngine()
 
-# --- ROUTES ---
+
+async def get_ai_engine():
+    return _build_engine()
+
 
 @app.get("/health")
 def health_check():
     return {"status": "healthy", "service": "biomedical-ai"}
 
+
+@app.get("/manuals")
+def list_manuals(engine: BiomedicalAIEngine = Depends(get_ai_engine)) -> list[str]:
+    return engine.list_manuals()
+
+
 @app.post("/ask", response_model=ChatResponse)
 async def ask_biomedical_ai(
-    request: ChatRequest, 
-    engine: BiomedicalAIEngine = Depends(get_ai_engine)
+    request: ChatRequest,
+    engine: BiomedicalAIEngine = Depends(get_ai_engine),
 ):
     try:
-        logger.info(f"Processing question for session: {request.session_id}")
-        answer = await engine.ask_question(request.question, request.session_id)
-        return ChatResponse(answer=answer, session_id=request.session_id)
-    except Exception as e:
-        logger.error(f"Chat Error: {str(e)}")
-        raise HTTPException(status_code=500, detail="Internal AI Engine Error")
+        return await engine.answer_question(request.question, request.session_id, request.manual)
+    except Exception as exc:
+        logger.exception("Chat request failed")
+        raise HTTPException(status_code=502, detail="Could not answer the question.") from exc
 
-# --- NEW STREAMING ROUTE ADDED HERE ---
+
 @app.post("/ask-stream")
 async def ask_biomedical_ai_stream(
-    request: ChatRequest, 
-    engine: BiomedicalAIEngine = Depends(get_ai_engine)
+    request: ChatRequest,
+    engine: BiomedicalAIEngine = Depends(get_ai_engine),
 ):
-    try:
-        logger.info(f"Streaming question for session: {request.session_id}")
-        # We return a StreamingResponse to keep the connection open for tokens
-        return StreamingResponse(
-            engine.stream_question(request.question, request.session_id),
-            media_type="text/plain"
-        )
-    except Exception as e:
-        logger.error(f"Streaming Error: {str(e)}")
-        raise HTTPException(status_code=500, detail="Internal AI Streaming Error")
-# --------------------------------------
+    return StreamingResponse(
+        engine.stream_question(request.question, request.session_id, request.manual),
+        media_type="text/plain",
+    )
+
 
 @app.post("/upload-manuals")
 async def upload_multiple_manuals(
-    files: List[UploadFile] = File(...), 
-    engine: BiomedicalAIEngine = Depends(get_ai_engine)
+    files: Annotated[list[ManualFile], File(...)],
+    engine: BiomedicalAIEngine = Depends(get_ai_engine),
 ):
-    try:
-        total_processed = 0
-        for file in files:
-            logger.info(f"Uploading file: {file.filename}")
-            file_bytes = await file.read()
-            chunks = process_pdf(file_bytes, file.filename)
-            engine.update_vector_store(chunks)
-            total_processed += 1
-            
-        return {"message": f"Successfully processed {total_processed} manuals"}
-    except Exception as e:
-        logger.error(f"Upload Error: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+    manuals = []
+    for file in files:
+        filename = (file.filename or "").replace("\\", "/").rsplit("/", 1)[-1]
+        if not filename.lower().endswith(".pdf"):
+            raise HTTPException(status_code=422, detail="Upload PDF manuals.")
+        try:
+            chunks = await run_in_threadpool(process_pdf, await file.read(), filename)
+        except (fitz.FileDataError, RuntimeError, ValueError) as exc:
+            raise HTTPException(status_code=422, detail=f"Could not read {filename}.") from exc
+        if not chunks:
+            raise HTTPException(status_code=422, detail=f"No searchable text in {filename}.")
+        manuals.append((filename, chunks))
+
+    indexed = []
+    for filename, chunks in manuals:
+        try:
+            await run_in_threadpool(engine.update_vector_store, chunks)
+        except ManualConflict as exc:
+            raise HTTPException(status_code=409, detail=f"{filename}: {exc}") from exc
+        except Exception as exc:
+            logger.exception("Manual indexing failed")
+            raise HTTPException(status_code=502, detail=f"Could not index {filename}.") from exc
+        indexed.append(filename)
+
+    return {
+        "message": f"Successfully processed {len(indexed)} manuals",
+        "manuals": indexed,
+    }

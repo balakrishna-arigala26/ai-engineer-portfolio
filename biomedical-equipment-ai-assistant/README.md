@@ -1,4 +1,6 @@
-# 🏥 Agentic RAG: Biomedical Equipment AI Assistant
+# Biomedical Equipment AI Assistant · Original Prototype
+
+The [merged Biomedical Equipment AI Assistant](../biomedical-api-service/) is the maintained version. It combines the Streamlit workflow from this prototype with the FastAPI service. Use the merged project's README for setup and verification.
 
 ![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)
 ![LangChain](https://img.shields.io/badge/LangChain-v0.1-green.svg)

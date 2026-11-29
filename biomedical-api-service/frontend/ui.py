@@ -1,56 +1,99 @@
-import streamlit as st
-import requests
+import os
 import uuid
-import time  # <-- 1. NEW IMPORT ADDED HERE
 
-# Setup the page to look professional
-st.set_page_config(page_title="Enterprise Biomedical AI", page_icon="🛠️")
-st.title("🛠️ Enterprise Biomedical AI Assistant")
-st.caption("Agentic RAG for Clinical Hardware Troubleshooting")
+import requests
+import streamlit as st
 
-# Create a unique session ID for the backend memory
+API_URL = os.getenv("API_URL", "http://localhost:8000").rstrip("/")
+
+
+def check_response(response):
+    if response.ok:
+        return response.json()
+    detail = response.reason
+    try:
+        detail = response.json().get("detail", detail)
+    except ValueError:
+        pass
+    raise requests.HTTPError(detail, response=response)
+
+
+def show_sources(sources):
+    if sources:
+        with st.expander("Retrieved manual passages"):
+            for source in sources:
+                page = source["page_label"] or "unknown"
+                pdf_page = f" (PDF page {source['pdf_page']})" if source["pdf_page"] else ""
+                st.text(f"[{source['reference']}] {source['manual']} · Page {page}{pdf_page}")
+                st.text(source["excerpt"])
+
+
+st.set_page_config(page_title="Biomedical Equipment AI Assistant")
+st.title("Biomedical Equipment AI Assistant")
+st.caption("Ask a question about an equipment manual and check the source passages.")
+
 if "session_id" not in st.session_state:
     st.session_state.session_id = str(uuid.uuid4())
+    st.session_state.messages = {}
 
-# Store the chat history
-if "messages" not in st.session_state:
-    st.session_state.messages = []
+with st.sidebar:
+    st.header("Equipment manuals")
+    with st.form("upload"):
+        files = st.file_uploader("PDFs with searchable text", type="pdf", accept_multiple_files=True)
+        submitted = st.form_submit_button("Index manuals")
 
-# Display previous chat bubbles
-for msg in st.session_state.messages:
-    with st.chat_message(msg["role"]):
-        st.markdown(msg["content"])
+    if submitted:
+        if not files:
+            st.info("Choose at least one PDF.")
+        else:
+            try:
+                with st.spinner("Indexing manuals…"):
+                    result = check_response(requests.post(
+                        f"{API_URL}/upload-manuals",
+                        files=[("files", (file.name, file.getvalue(), "application/pdf")) for file in files],
+                        timeout=(5, 300),
+                    ))
+                st.success(result["message"])
+            except requests.RequestException as exc:
+                st.error(f"Upload failed. {exc}")
 
-# The Chat Input Box
-if prompt := st.chat_input("Ex: How do I replace the battery on Venue Fit?"):
+    try:
+        manuals = check_response(requests.get(f"{API_URL}/manuals", timeout=10))
+    except requests.RequestException as exc:
+        st.error(f"Could not load manuals. {exc}")
+        manuals = []
 
-    # 1. Show the user's question
-    st.session_state.messages.append({"role": "user", "content": prompt})
+    manual = st.selectbox(
+        "Search manual", [None, *manuals], index=1 if len(manuals) == 1 else 0,
+        format_func=lambda value: value or "All manuals",
+    )
+    if st.button("Clear chat"):
+        st.session_state.session_id = str(uuid.uuid4())
+        st.session_state.messages = {}
+
+messages = st.session_state.messages.setdefault(manual, [])
+for message in messages:
+    with st.chat_message(message["role"]):
+        st.markdown(message["content"])
+        show_sources(message.get("sources", []))
+
+if question := st.chat_input("Ask about an equipment manual", disabled=not manuals):
+    messages.append({"role": "user", "content": question})
     with st.chat_message("user"):
-        st.markdown(prompt)
+        st.markdown(question)
 
-    # 2. Get the AI's answer
     with st.chat_message("assistant"):
         try:
-            response = requests.post(
-                "http://localhost:8000/ask-stream",
-                json={"question": prompt, "session_id": st.session_state.session_id},
-                stream=True
-            )
-            
-            # --- 2. THE NEW SMOOTHER FUNCTION ---
-            def get_stream():
-                # Read larger chunks from the network so it doesn't bottleneck
-                for chunk in response.iter_content(chunk_size=1024, decode_unicode=True):
-                    if chunk:
-                        # Break the chunky response into characters to force a smooth animation
-                        for char in chunk:
-                            yield char
-                            time.sleep(0.005) # 5-millisecond delay per character
-
-            # Streamlit animates the text beautifully
-            full_answer = st.write_stream(get_stream())
-            st.session_state.messages.append({"role": "assistant", "content": full_answer})
-            
-        except Exception as e:
-            st.error(f"Connection failed: {e}")
+            with st.spinner("Searching manuals…"):
+                result = check_response(requests.post(
+                    f"{API_URL}/ask",
+                    json={"question": question, "session_id": st.session_state.session_id, "manual": manual},
+                    timeout=(5, 120),
+                ))
+            st.markdown(result["answer"])
+            show_sources(result["sources"])
+            messages.append({
+                "role": "assistant", "content": result["answer"], "sources": result["sources"],
+            })
+        except requests.RequestException as exc:
+            st.error(f"Could not answer the question. {exc}")

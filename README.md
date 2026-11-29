@@ -24,17 +24,13 @@ AI Software Engineer specializing in Applied Large Language Models (LLMs), Agent
 
 ## 🏆 Featured Projects
 
-### 1. [Enterprise Biomedical AI Microservice (RAG)](https://github.com/balakrishna-arigala26/ai-engineer-portfolio/tree/main/biomedical-api-service)
+### 1. [Biomedical Equipment AI Assistant](biomedical-api-service/)
 
-An asynchronous, Dockerized AI backend designed to provide strictly verifiable, hallucination-free troubleshooting assistance for clinical engineering teams.
+Search equipment manuals in Streamlit and verify answers against the retrieved excerpts. The FastAPI backend handles PDF ingestion, device-scoped hybrid retrieval, follow-up questions, and page references.
 
-* **Tech Stack:** `FastAPI`, `Docker`, `LangChain`, `Google Gemini`, `FAISS`, `PyMuPDF`
-
-* **Key Impact:** Solved standard PDF "page drift" by engineering a custom PyMuPDF extraction pipeline. By tagging vector metadata with exact physical page numbers, the LLM is forced to cite the physical manual accurately, completely eliminating cross-device context bleed.
-
-* **Architecture:** Implemented stateful conversational memory (`RunnableWithMessageHistory`) and exposed production-ready endpoints fully documented with Swagger UI.
-
-* [➡️ View Repository & Code](https://github.com/balakrishna-arigala26/ai-engineer-portfolio/tree/main/biomedical-api-service)
+* **Tech Stack:** Python, FastAPI, Streamlit, Docker Compose, Chroma, Gemini, PyMuPDF
+* **Verification:** The project includes tests for the Streamlit-to-API workflow and an evaluator for citations and questions without supporting evidence.
+* [Original Streamlit prototype](biomedical-equipment-ai-assistant/)
 
 ### 2. DevOps Log Analysis AI Agent
 

@@ -25,18 +25,19 @@ env/
 # ==========================================
 # 4. Python Cache & Compiled Files
 # ==========================================
-# Prevents local compiled code from conflicting with Linux container code
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
 
 # ==========================================
 # 5. Local Databases & State
 # ==========================================
-# Prevents uploading your massive local vector embeddings
 chroma_db/
+biomedical_faiss_index/
 *.sqlite3
 *.db
 
@@ -47,6 +48,7 @@ chroma_db/
 .idea/
 .DS_Store
 Thumbs.db
+.python-version
 
 # ==========================================
 # 7. Logs & Temporary Files
@@ -54,3 +56,20 @@ Thumbs.db
 logs/
 *.log
 tmp/
+
+# ==========================================
+# 8. Non-Runtime Assets & Docs (NEW)
+# ==========================================
+# Do not ship offline evaluation scripts, images, or docs to prod
+eval/
+assets/
+README.md
+ENTERPRISE_ROADMAP.md
+test_trace.py
+
+# ==========================================
+# 9. Docker Configuration (NEW)
+# ==========================================
+Dockerfile
+docker-compose.yml
+.dockerignore
