@@ -4,6 +4,8 @@ A Streamlit app for searching biomedical equipment manuals. Upload a searchable 
 
 ## Demo
 
+[Try the live app](https://biomedical-equipment-ai-assistant.streamlit.app/). Select a sample manual in the sidebar, then ask “How often should I inspect the inlet filter?” Follow up with “Where should I record it?” and open **Retrieved manual passages** to check the citation.
+
 ![Animated walkthrough showing a PDF upload, a follow-up question, and a citation to page M-10.](assets/images/biomedical-assistant-demo.gif)
 
 In this 20-second demo, the assistant indexes a synthetic equipment manual, answers how often to inspect the inlet filter, then handles the follow-up “Where should I record it?” The source panel shows the supporting excerpt on **M-10 (PDF page 1)**.

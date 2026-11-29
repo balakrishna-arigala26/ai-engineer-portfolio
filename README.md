@@ -6,8 +6,9 @@ I build Python applications with FastAPI, retrieval-augmented generation (RAG), 
 
 ### [Biomedical Equipment AI Assistant](biomedical-equipment-ai-assistant/)
 
-A Streamlit and FastAPI app for searching equipment manuals. Upload a PDF, ask a follow-up question, and check the answer against the retrieved excerpt and page number.
+A Streamlit and FastAPI app for searching equipment manuals. Ask a question and a follow-up, then check the answer against the retrieved excerpt and page number.
 
+- [Try the live app](https://biomedical-equipment-ai-assistant.streamlit.app/) with the preloaded sample manuals.
 - [Watch the 20-second demo](biomedical-equipment-ai-assistant/#demo) to see a PDF upload, a follow-up question, and a source citation.
 - [See how the app was verified](biomedical-equipment-ai-assistant/#verification), including manual filtering, follow-up retrieval, and questions without supporting evidence.
 - [Run the app locally](biomedical-equipment-ai-assistant/#run-locally) with Docker Compose or uv.
