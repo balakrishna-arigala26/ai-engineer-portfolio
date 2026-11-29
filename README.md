@@ -24,13 +24,12 @@ AI Software Engineer specializing in Applied Large Language Models (LLMs), Agent
 
 ## 🏆 Featured Projects
 
-### 1. [Biomedical Equipment AI Assistant](biomedical-api-service/)
+### 1. [Biomedical Equipment AI Assistant](biomedical-equipment-ai-assistant/)
 
 Search equipment manuals in Streamlit and verify answers against the retrieved excerpts. The FastAPI backend handles PDF ingestion, device-scoped hybrid retrieval, follow-up questions, and page references.
 
 * **Tech Stack:** Python, FastAPI, Streamlit, Docker Compose, Chroma, Gemini, PyMuPDF
 * **Verification:** The project includes tests for the Streamlit-to-API workflow and an evaluator for citations and questions without supporting evidence.
-* [Original Streamlit prototype](biomedical-equipment-ai-assistant/)
 
 ### 2. DevOps Log Analysis AI Agent
 

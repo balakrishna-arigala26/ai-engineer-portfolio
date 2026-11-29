@@ -1,129 +1,75 @@
-# Biomedical Equipment AI Assistant · Original Prototype
+# Biomedical Equipment AI Assistant
 
-The [merged Biomedical Equipment AI Assistant](../biomedical-api-service/) is the maintained version. It combines the Streamlit workflow from this prototype with the FastAPI service. Use the merged project's README for setup and verification.
+A Streamlit app for searching biomedical equipment manuals. Upload a searchable PDF, select the manual, ask a question, and inspect the retrieved text. The FastAPI backend handles ingestion, hybrid retrieval, and conversational context.
 
-![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)
-![LangChain](https://img.shields.io/badge/LangChain-v0.1-green.svg)
-![Streamlit](https://img.shields.io/badge/Streamlit-v1.32-red.svg)
-![Gemini](https://img.shields.io/badge/Gemini-2.5_Flash-orange.svg)
-![FAISS](https://img.shields.io/badge/FAISS-Vector_DB-lightgrey.svg)
+## Run locally
 
-An enterprise-grade Retrieval-Augmented Generation (RAG) system designed to assist Biomedical Equipment Technicians (BMETs) with complex troubleshooting, preventative maintenance, and safety procedures. 
+You need Python 3.12, [uv](https://docs.astral.sh/uv/), and a Gemini API key. Run the commands from `biomedical-equipment-ai-assistant`.
 
-This application ingests massive, complex OEM service manuals and provides highly accurate, context-aware answers with **exact physical page citations**, strictly refusing to hallucinate when data is missing.
+1. Create a `.env` file in this folder.
 
----
+   ```dotenv
+   GOOGLE_API_KEY=your_key_here
+   ```
 
-## 🚀 The Engineering Challenge
+2. Start the API.
 
-Standard "off-the-shelf" RAG pipelines break down when applied to highly technical, regulated domains like healthcare equipment maintenance. I built this application to solve three specific production walls:
+   ```bash
+   uv sync --locked
+   uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
+   ```
 
-1. **"Page Drift" in Metadata:** Standard PDF loaders use absolute digital indexing (e.g., digital page 120). When manuals have 20-page prefaces, the AI cites "Page 120", but the printed physical book says "Page 100".
+3. Start Streamlit in a second terminal.
 
-2. **Context Bleed:** Querying multiple device manuals simultaneously often results in the AI mixing up maintenance schedules or tool requirements across different machines.
+   ```bash
+   uv run streamlit run frontend/ui.py --server.address=127.0.0.1
+   ```
 
-3. **Stateless Troubleshooting:** Real-world hardware repair is a dialogue. If a technician asks "What is Error Code 32?" and then follows up with "How do I fix *it*?", stateless LLMs lose the context.
+Open [Streamlit](http://localhost:8501) or [the API docs](http://localhost:8000/docs). Use `API_URL` in the Streamlit process environment to connect to a different API address.
 
----
+Alternatively, start both services with `docker compose up --build` from the same folder. Chroma data is persisted in `chroma_db/`. Use distinct filenames for different manuals. If an older index was created with different embeddings or page metadata, use a fresh `CHROMA_DB_DIR` and re-upload the manuals.
 
-## 🛠️ Architecture & Release History
+## Try the merged workflow
 
-### v1.1: Custom Ingestion & Zero Context Bleed
+1. Upload two PDFs containing searchable text. Select one in **Search manual**.
+2. Ask a question whose answer appears in the selected manual. Expand **Retrieved manual passages** and compare the numbered references with the excerpt, printed page label, and PDF page number.
+3. Ask a follow-up in the same chat, then ask about a detail absent from the manual.
 
-Tore out standard LangChain document loaders and engineered a custom data ingestion pipeline.
+The API applies the manual filter to keyword and vector search. It uses prior questions in the same chat and manual scope to resolve a follow-up before retrieval. The source panel is built from retrieved PDF metadata. Gemini receives the text needed for embedding and answering. Use manuals you are authorized to share with the configured provider.
 
-* **Custom PyMuPDF (`fitz`) Extraction:** Built a parsing loop that actively hunts down the manufacturer's embedded *Logical Page Labels*. The vector database now maps text to the physical printed page.
+The app is designed for local use. Indexed manuals are shared by users of the same API instance, and conversation history is kept in memory for that API process.
 
-* **Surgical Metadata Routing:** The FAISS vector store can successfully contrast maintenance schedules across entirely different architectures in a single prompt without cross-contamination.
+## API
 
-* **Strict Guardrails:** Prompt-engineered the LCEL pipeline to preserve nested diagnostic lists and completely refuse to guess ("I cannot find this") if a specific part number or procedure isn't explicitly in the manual.
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /health` | Check whether the API process is responding. |
+| `GET /manuals` | List indexed filenames. |
+| `POST /upload-manuals` | Upload PDFs as multipart fields named `files`. |
+| `POST /ask` | Submit `question`, `session_id`, and an optional `manual` filename. Read the answer and source excerpts in the JSON response. |
+| `POST /ask-stream` | Use the same request fields and receive streamed plain text. |
 
-* **Visual Proof: v1.1 Zero Context Bleed & Logical Citations**
+## Verification
 
-![Multi-Device Citations](assets/multi_device_citations_v1.1.png)
+Run the UI-to-API integration test with `uv run python -m unittest discover -s tests -v`. It uses Streamlit's app testing API, a loopback FastAPI server, a temporary Chroma database, synthetic PDFs, and deterministic substitutes for Gemini. It checks upload, manual selection, page labels, follow-up retrieval, and abstention with no API calls to Gemini.
 
-### v1.2: Stateful Conversational Memory
+To evaluate with Gemini, upload manuals and prepare a JSON array of labeled questions. Omit `manual` to search all manuals. Reuse a `session_id` for turns belonging to the same conversation.
 
-Upgraded the AI from a "smart search engine" into a true Agentic Assistant.
-
-* **LangChain Message History:** Implemented `RunnableWithMessageHistory` to wrap the LCEL chain, injecting previous chat logs into the prompt via `MessagesPlaceholder`.
-
-* **Multi-Turn Context Resolution:** The AI successfully resolves pronouns ("it", "that part") across multiple conversational turns, allowing technicians to drill down from high-level errors to deep hardware disassembly steps.
-
-* **Streamlit Session State:** Synchronized the backend LangChain memory buffer with Streamlit's UI rendering loop for a seamless, ChatGPT-style interface.
-
-* **Visual Proof: v1.2 Multi-Turn Memory Resolution**
-
-*The AI successfully remembers the GE Venue Fit R5/R6 context across multiple turns, mapping the pronoun "that procedure" to the correct toolset without hallucinating.*
-
-![GE Venue Fit Context - Turn 1](assets/v1.2_ge_memory_turn1.png)
-
-![GE Venue Fit Context - Turn 2](assets/v1.2_ge_memory_turn2.png)
-
----
-
-## 💻 Tech Stack
-
-* **Core Framework:** LangChain (LCEL)
-
-* **LLM:** Google Gemini 2.5 Flash Lite
-
-* **Embeddings:** HuggingFace (`all-MiniLM-L6-v2`)
-
-* **Vector Database:** FAISS (Facebook AI Similarity Search) - *Configured for local persistence*
-
-* **Document Processing:** PyMuPDF (`fitz`), LangChain `RecursiveCharacterTextSplitter`
-
-* **Frontend:** Streamlit
-
----
-
-## ⚙️ Installation & Local Setup
-
-1. **Clone the repository:**
-
-```bash
-git clone [https://github.com/balakrishna-arigala26/ai-engineer-portfolio.git](https://github.com/balakrishna-arigala26/ai-engineer-portfolio.git)
-cd ai-engineer-portfolio/biomedical-equipment-ai-assistant
+```json
+[
+  {
+    "question": "How often is the air filter inspected?",
+    "manual": "demo.pdf",
+    "expected_page": "M-10",
+    "session_id": "demo-1"
+  },
+  {
+    "question": "What is its warranty period?",
+    "manual": "demo.pdf",
+    "expect_abstention": true,
+    "session_id": "demo-1"
+  }
+]
 ```
 
----
-
-**2. Create and activate virtual environment:**
-
-```bash
-python3 -m venv venv
-source venv/bin/activate # On Windows: venv\Scripts\activate
-```
-
-**3. Install Dependencies:**
-
-```bash
-pip install -r requirements.txt
-```
-
-**4. Set up your API Keys:**
-
-Create a .env file in the project directory and add your Google Gemini API key:
-
-```text
-GOOGLE_API_KEY="your_api_key_here"
-```
-
-**5. Run the application:**
-
-```bash
-streamlit run app.py
-```
-
-## 🧪 Testing the Memory Buffer (v1.2)
-
-To verify the multi-turn context resolution without spinning up the UI, a standalone backend test script is included.
-
-```bash
-python test_memory.py
-```
-
-## 🗺️ Roadmap
-
-v1.3 (Upcoming): Multi-modal RAG. Upgrading the ingestion pipeline to capture embedded schematics and diagrams using vision-capable embedding models, allowing the AI to return visual troubleshooting aids alongside text.
+Run `uv run python -m eval.evaluate_rag path/to/cases.json`. The report contains each result, response time, and the passages used to generate the answer. The existing Ragas CSV and screenshots are historical results from the earlier API version.

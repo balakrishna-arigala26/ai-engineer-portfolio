@@ -1,11 +1,26 @@
-# Environments
-.env
+# --- Python Virtual Environments ---
 venv/
+.venv/
 
-# Vector Databases
-biomedical_faiss_index/
+# --- Secrets and Configs ---
+.env
 
-# Python cache
+# --- Byte-compiled / Cache / Linter ---
 __pycache__/
 *.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# --- Vector Databases & Local Assets ---
+biomedical_faiss_index/
+chroma_db/
+uploads/
+
+# --- Logs ---
+*.log
+
+# --- OS & IDE Specific ---
+.DS_Store
 .vscode/
+.idea/
