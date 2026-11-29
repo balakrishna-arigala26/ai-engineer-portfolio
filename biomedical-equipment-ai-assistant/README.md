@@ -54,7 +54,7 @@ GOOGLE_API_KEY = "replace-with-your-free-tier-key"
 DEMO_ADMIN_TOKEN = "replace-with-a-long-random-token"
 ```
 
-The app uses Gemini 2.5 Flash-Lite and Gemini Embedding 2 by default. Free-tier quota still applies. Community Cloud may put an idle app to sleep, and a visitor can wake it from the app page. [Streamlit deployment](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) · [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing)
+The app uses Gemini 3.5 Flash-Lite and Gemini Embedding 2 by default. Free-tier quota still applies. Community Cloud may put an idle app to sleep, and a visitor can wake it from the app page. [Streamlit deployment](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) · [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing)
 
 ### Deploy to Cloud Run
 

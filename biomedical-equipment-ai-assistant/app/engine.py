@@ -57,7 +57,7 @@ class BiomedicalAIEngine:
             embedding_function=self.embeddings,
         )
         self.llm = llm if llm is not None else ChatGoogleGenerativeAI(
-            model=os.getenv("GEMINI_CHAT_MODEL", "gemini-2.5-flash-lite"),
+            model=os.getenv("GEMINI_CHAT_MODEL", "gemini-3.5-flash-lite"),
             temperature=0.1,
         )
         self.history: dict[tuple[str, str | None], list[HumanMessage | AIMessage]] = {}
