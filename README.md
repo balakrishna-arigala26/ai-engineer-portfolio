@@ -28,6 +28,7 @@ AI Software Engineer specializing in Applied Large Language Models (LLMs), Agent
 
 Search equipment manuals in Streamlit and verify answers against the retrieved excerpts. The FastAPI backend handles PDF ingestion, device-scoped hybrid retrieval, follow-up questions, and page references.
 
+* [Watch the PDF upload, follow-up question, and source citation](biomedical-equipment-ai-assistant/#demo).
 * **Tech Stack:** Python, FastAPI, Streamlit, Docker Compose, Chroma, Gemini, PyMuPDF
 * **Verification:** The project includes tests for the Streamlit-to-API workflow and an evaluator for citations and questions without supporting evidence.
 

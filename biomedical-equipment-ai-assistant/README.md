@@ -2,6 +2,12 @@
 
 A Streamlit app for searching biomedical equipment manuals. Upload a searchable PDF, select the manual, ask a question, and inspect the retrieved text. The FastAPI backend handles ingestion, hybrid retrieval, and conversational context.
 
+## Demo
+
+![Animated walkthrough showing a PDF upload, a follow-up question, and a citation to page M-10.](assets/images/biomedical-assistant-demo.gif)
+
+In this 20-second demo, the assistant indexes a synthetic equipment manual, answers how often to inspect the inlet filter, then handles the follow-up “Where should I record it?” The source panel shows the supporting excerpt on **M-10 (PDF page 1)**.
+
 ## Run locally
 
 You need Python 3.12, [uv](https://docs.astral.sh/uv/), and a Gemini API key. Run the commands from `biomedical-equipment-ai-assistant`.
