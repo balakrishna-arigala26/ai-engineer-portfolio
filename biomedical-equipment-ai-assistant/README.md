@@ -35,6 +35,42 @@ Open [Streamlit](http://localhost:8501) or [the API docs](http://localhost:8000/
 
 Alternatively, start both services with `docker compose up --build` from the same folder. Chroma data is persisted in `chroma_db/`. Use distinct filenames for different manuals. If an older index was created with different embeddings or page metadata, use a fresh `CHROMA_DB_DIR` and re-upload the manuals.
 
+## Hosted demo mode
+
+The demo starts with the fictional [Atlas Training Unit](sample_manuals/atlas-training-manual.pdf) and [Orion Training Console](sample_manuals/orion-training-manual.pdf) manuals. Visitors can ask questions and inspect citations in separate Streamlit sessions. The public server exposes Streamlit, and FastAPI listens on the container's loopback interface. The API applies per-session and instance-wide chat limits.
+
+To preview the hosted configuration locally, set `GOOGLE_API_KEY` in the process environment and run `uv run python -m app.serve_demo`. Open [the demo](http://localhost:8080). Set a strong `DEMO_ADMIN_TOKEN` in the server environment to enable uploads. Open **Administrator access** in the sidebar and enter the token to unlock the form. Every demo upload requires the token at the API.
+
+Use synthetic or shareable PDFs for demo uploads. Admin uploads and chat history are stored on the current instance. When it restarts, the two bundled manuals are indexed again.
+
+### Deploy on Streamlit Community Cloud
+
+Community Cloud provides free hosting for a public recruiter demo. Connect GitHub, choose `main` in `balakrishna-arigala26/ai-engineer-portfolio`, and set the entrypoint to `biomedical-equipment-ai-assistant/community_demo.py`. Select Python 3.12. The entrypoint starts the same loopback FastAPI service, using the dependency lockfile beside it.
+
+In the app's **Secrets** settings, add a Gemini key from a Free Tier project with billing disabled and a separate administrator token.
+
+```toml
+GOOGLE_API_KEY = "replace-with-your-free-tier-key"
+DEMO_ADMIN_TOKEN = "replace-with-a-long-random-token"
+```
+
+The app uses Gemini 2.5 Flash-Lite and Gemini Embedding 2 by default. Free-tier quota still applies. Community Cloud may put an idle app to sleep, and a visitor can wake it from the app page. [Streamlit deployment](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) · [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing)
+
+### Deploy to Cloud Run
+
+Use a billing-enabled Google Cloud project with Cloud Run source deployment access. Provision separate Secret Manager secrets for the Gemini key and admin token, and grant the demo's runtime service account access to those two secrets. Run the following command from this project folder with the appropriate project, region, service account, and secret versions.
+
+```bash
+gcloud run deploy biomedical-assistant-demo --source . \
+  --project="$DEMO_PROJECT_ID" --region="$DEMO_REGION" \
+  --service-account="$DEMO_SERVICE_ACCOUNT" \
+  --allow-unauthenticated --port=8080 --command=python --args=-m,app.serve_demo \
+  --memory=1Gi --cpu=1 --min-instances=0 --max-instances=1 --concurrency=12 \
+  --set-secrets=GOOGLE_API_KEY=biomedical-gemini-key:1,DEMO_ADMIN_TOKEN=biomedical-admin-token:1
+```
+
+The source upload list is limited to code, dependency files, and the two sample manuals. Review it with `gcloud meta list-files-for-upload` before publishing.
+
 ## Try the merged workflow
 
 1. Upload two PDFs containing searchable text. Select one in **Search manual**.
@@ -43,7 +79,7 @@ Alternatively, start both services with `docker compose up --build` from the sam
 
 The API applies the manual filter to keyword and vector search. It uses prior questions in the same chat and manual scope to resolve a follow-up before retrieval. The source panel is built from retrieved PDF metadata. Gemini receives the text needed for embedding and answering. Use manuals you are authorized to share with the configured provider.
 
-The app is designed for local use. Indexed manuals are shared by users of the same API instance, and conversation history is kept in memory for that API process.
+Indexed manuals are shared by users of the same API instance. Conversation history is scoped to the session and selected manual and is kept in memory for that API process.
 
 ## API
 
@@ -51,7 +87,7 @@ The app is designed for local use. Indexed manuals are shared by users of the sa
 | --- | --- |
 | `GET /health` | Check whether the API process is responding. |
 | `GET /manuals` | List indexed filenames. |
-| `POST /upload-manuals` | Upload PDFs as multipart fields named `files`. |
+| `POST /upload-manuals` | Upload PDFs as multipart fields named `files`. Hosted demo mode requires the admin bearer token. |
 | `POST /ask` | Submit `question`, `session_id`, and an optional `manual` filename. Read the answer and source excerpts in the JSON response. |
 | `POST /ask-stream` | Use the same request fields and send `Accept: application/x-ndjson` for structured streaming. Clients that omit this header receive the original plain-text format. |
 

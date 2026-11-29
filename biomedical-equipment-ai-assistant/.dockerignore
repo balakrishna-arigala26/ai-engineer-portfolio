@@ -19,8 +19,13 @@ env/
 # NEVER upload your local API keys or secrets to the image
 .env
 .env.*
+*.env
+*.env.*
+**/.streamlit/secrets.toml
 *.pem
 *.key
+output/
+*[Rr][Ee][Ss][Uu][Mm][Ee]*.[Pp][Dd][Ff]
 
 # ==========================================
 # 4. Python Cache & Compiled Files

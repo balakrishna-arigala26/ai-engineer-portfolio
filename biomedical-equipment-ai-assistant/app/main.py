@@ -1,6 +1,6 @@
 import json
 import logging
-from contextlib import aclosing
+from contextlib import aclosing, asynccontextmanager
 from functools import lru_cache
 from typing import Annotated
 
@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import WithJsonSchema
 
+from app.demo import demo_enabled, limit_demo_chat, preload_sample_manuals, require_admin
 from app.engine import BiomedicalAIEngine, ManualConflict
 from app.models import ChatRequest, ChatResponse
 from app.utils import process_pdf
@@ -19,16 +20,6 @@ logger = logging.getLogger(__name__)
 ManualFile = Annotated[UploadFile, WithJsonSchema({"type": "string", "format": "binary"})]
 NDJSON = "application/x-ndjson"
 
-app = FastAPI(title="Biomedical Equipment AI Assistant", version="1.1.0")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-
 @lru_cache
 def _build_engine():
     return BiomedicalAIEngine()
@@ -36,6 +27,23 @@ def _build_engine():
 
 async def get_ai_engine():
     return _build_engine()
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    if demo_enabled():
+        await run_in_threadpool(lambda: preload_sample_manuals(_build_engine()))
+    yield
+
+
+app = FastAPI(title="Biomedical Equipment AI Assistant", version="1.1.0", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.get("/health")
@@ -48,7 +56,7 @@ def list_manuals(engine: BiomedicalAIEngine = Depends(get_ai_engine)) -> list[st
     return engine.list_manuals()
 
 
-@app.post("/ask", response_model=ChatResponse)
+@app.post("/ask", response_model=ChatResponse, dependencies=[Depends(limit_demo_chat)])
 async def ask_biomedical_ai(
     request: ChatRequest,
     engine: BiomedicalAIEngine = Depends(get_ai_engine),
@@ -60,7 +68,7 @@ async def ask_biomedical_ai(
         raise HTTPException(status_code=502, detail="Could not answer the question.") from exc
 
 
-@app.post("/ask-stream")
+@app.post("/ask-stream", dependencies=[Depends(limit_demo_chat)])
 async def ask_biomedical_ai_stream(
     request: ChatRequest,
     engine: BiomedicalAIEngine = Depends(get_ai_engine),
@@ -90,7 +98,12 @@ async def ask_biomedical_ai_stream(
     )
 
 
-@app.post("/upload-manuals")
+@app.get("/admin/access", dependencies=[Depends(require_admin)])
+def admin_access():
+    return {"authorized": True}
+
+
+@app.post("/upload-manuals", dependencies=[Depends(require_admin)])
 async def upload_multiple_manuals(
     files: Annotated[list[ManualFile], File(...)],
     engine: BiomedicalAIEngine = Depends(get_ai_engine),

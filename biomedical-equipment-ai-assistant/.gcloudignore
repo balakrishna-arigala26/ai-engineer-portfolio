@@ -1,0 +1,14 @@
+*
+!Dockerfile
+!.dockerignore
+!pyproject.toml
+!uv.lock
+!app/
+!app/*.py
+!frontend/
+!frontend/ui.py
+!sample_manuals/
+!sample_manuals/atlas-training-manual.pdf
+!sample_manuals/orion-training-manual.pdf
+**/__pycache__/
+*.py[co]

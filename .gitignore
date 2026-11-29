@@ -3,6 +3,7 @@
 .env.*
 *.env
 *.env.*
+**/.streamlit/secrets.toml
 
 # Local resume PDFs and generated files
 /output/

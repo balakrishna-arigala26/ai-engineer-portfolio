@@ -6,6 +6,7 @@ import requests
 import streamlit as st
 
 API_URL = os.getenv("API_URL", "http://localhost:8000").rstrip("/")
+DEMO_MODE = os.getenv("DEMO_MODE") == "1"
 NDJSON = "application/x-ndjson"
 
 
@@ -62,6 +63,31 @@ def stream_answer(question, session_id, manual, status, answer):
     raise requests.RequestException("The answer stream ended early.")
 
 
+def upload_headers():
+    if not DEMO_MODE:
+        return {}
+    with st.expander("Administrator access"):
+        if token := st.session_state.get("admin_token"):
+            if st.button("Lock uploads"):
+                del st.session_state.admin_token
+                return None
+            return {"Authorization": f"Bearer {token}"}
+
+        with st.form("admin_access", clear_on_submit=True):
+            token = st.text_input("Admin token", type="password")
+            submitted = st.form_submit_button("Unlock uploads")
+        if submitted and token:
+            headers = {"Authorization": f"Bearer {token}"}
+            try:
+                check_response(requests.get(f"{API_URL}/admin/access", headers=headers, timeout=10))
+            except requests.RequestException as exc:
+                st.error(f"Could not unlock uploads. {exc}")
+            else:
+                st.session_state.admin_token = token
+                return headers
+    return None
+
+
 st.set_page_config(page_title="Biomedical Equipment AI Assistant")
 st.title("Biomedical Equipment AI Assistant")
 st.caption("Ask a question about an equipment manual and check the source passages.")
@@ -72,24 +98,31 @@ if "session_id" not in st.session_state:
 
 with st.sidebar:
     st.header("Equipment manuals")
-    with st.form("upload"):
-        files = st.file_uploader("PDFs with searchable text", type="pdf", accept_multiple_files=True)
-        submitted = st.form_submit_button("Index manuals")
+    if DEMO_MODE:
+        st.caption("Sample manuals are fictional and already indexed.")
+    headers = upload_headers()
+    if headers is not None:
+        if DEMO_MODE:
+            st.caption("Only upload sample PDFs you want visible to all demo visitors.")
+        with st.form("upload"):
+            files = st.file_uploader("PDFs with searchable text", type="pdf", accept_multiple_files=True)
+            submitted = st.form_submit_button("Index manuals")
 
-    if submitted:
-        if not files:
-            st.info("Choose at least one PDF.")
-        else:
-            try:
-                with st.spinner("Indexing manuals…"):
-                    result = check_response(requests.post(
-                        f"{API_URL}/upload-manuals",
-                        files=[("files", (file.name, file.getvalue(), "application/pdf")) for file in files],
-                        timeout=(5, 300),
-                    ))
-                st.success(result["message"])
-            except requests.RequestException as exc:
-                st.error(f"Upload failed. {exc}")
+        if submitted:
+            if not files:
+                st.info("Choose at least one PDF.")
+            else:
+                try:
+                    with st.spinner("Indexing manuals…"):
+                        result = check_response(requests.post(
+                            f"{API_URL}/upload-manuals",
+                            files=[("files", (file.name, file.getvalue(), "application/pdf")) for file in files],
+                            headers=headers,
+                            timeout=(5, 300),
+                        ))
+                    st.success(result["message"])
+                except requests.RequestException as exc:
+                    st.error(f"Upload failed. {exc}")
 
     try:
         manuals = check_response(requests.get(f"{API_URL}/manuals", timeout=10))
@@ -106,6 +139,11 @@ with st.sidebar:
         st.session_state.messages = {}
 
 messages = st.session_state.messages.setdefault(manual, [])
+if DEMO_MODE and manuals and not messages:
+    st.markdown(
+        'Try **How often should I inspect the inlet filter?** and then '
+        '**Where should I record it?** Select a sample manual before asking.'
+    )
 for message in messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
