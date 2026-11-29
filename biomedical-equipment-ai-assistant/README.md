@@ -6,6 +6,8 @@ A Streamlit app for searching biomedical equipment manuals. Upload a searchable 
 
 [Try the live app](https://biomedical-equipment-ai-assistant.streamlit.app/). Select a sample manual in the sidebar, then ask “How often should I inspect the inlet filter?” Follow up with “Where should I record it?” and open **Retrieved manual passages** to check the citation.
 
+[See the live benchmark results](#live-demo-benchmark) for citation accuracy and time to first text, including follow-up questions.
+
 ![Animated walkthrough showing a PDF upload, a follow-up question, and a citation to page M-10.](assets/images/biomedical-assistant-demo.gif)
 
 In this 20-second demo, the assistant indexes a synthetic equipment manual, answers how often to inspect the inlet filter, then handles the follow-up “Where should I record it?” The source panel shows the supporting excerpt on **M-10 (PDF page 1)**.
@@ -94,6 +96,32 @@ Indexed manuals are shared by users of the same API instance. Conversation histo
 | `POST /ask-stream` | Use the same request fields and send `Accept: application/x-ndjson` for structured streaming. Clients that omit this header receive the original plain-text format. |
 
 The structured stream sends one JSON object per line. A `delta` event contains draft `text`. A `final` event contains the authoritative `response` with the same fields as `/ask`, including the retrieved excerpts and page labels. A failed stream sends an `error` event with a `message`. Streamlit discards a failed draft and saves only completed answers to the chat.
+
+## Live demo benchmark
+
+On **30 November 2026**, I tested 10 turns across four browser chat sessions on the public Streamlit demo. Each session selected one of the two bundled one-page fictional manuals. Follow-ups used the same chat as the preceding question.
+
+| Question type | Result | Median time to first text | Observed range |
+| --- | --- | ---: | ---: |
+| Initial | 4/4 correct answers with the correct page citation | 1.38 s | 1.27–1.75 s |
+| Follow-up | 4/4 correct answers with the correct page citation | 2.07 s | 1.67–2.26 s |
+| All answerable questions | 8/8 correct answers with the correct page citation | 1.71 s | 1.27–2.26 s |
+| Questions without evidence | 2/2 correctly said the answer was unavailable | 1.81 s | 1.70–1.92 s |
+
+**Method.** I timed from just before submitting each question to the browser automation first detecting rendered assistant answer text. The measurements include browser and network overhead and cover a warm app instance. A citation passed when the answer gave the expected fact, its numbered reference resolved to the selected manual and expected page, and the excerpt supported that fact. Both cited pages are PDF page 1.
+
+| Session | Turn | Question | Verified answer and source | First text |
+| --- | --- | --- | --- | ---: |
+| Atlas 1 | Initial | How often should I inspect the inlet filter? | Every 30 days · M-10 | 1,746 ms |
+| Atlas 1 | Follow-up | Where should I record it? | Atlas Maintenance Log · M-10 | 2,100 ms |
+| Atlas 1 | Unsupported | What is the warranty period for the Atlas Training Unit? | Correctly abstained | 1,699 ms |
+| Orion 1 | Initial | How often should I inspect the inlet filter? | Every 90 days · C-4 | 1,265 ms |
+| Orion 1 | Follow-up | Where should I record it? | Orion Service Checklist · C-4 | 2,256 ms |
+| Orion 1 | Unsupported | Which replacement part number should I order for the inlet filter? | Correctly abstained | 1,919 ms |
+| Atlas 2 | Initial | Which log is used for inlet filter inspections? | Atlas Maintenance Log · M-10 | 1,349 ms |
+| Atlas 2 | Follow-up | How often should I do that? | Every 30 days · M-10 | 1,674 ms |
+| Orion 2 | Initial | Where do I document an inlet filter inspection? | Orion Service Checklist · C-4 | 1,401 ms |
+| Orion 2 | Follow-up | How often is it due? | Every 90 days · C-4 | 2,032 ms |
 
 ## Verification
 

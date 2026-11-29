@@ -10,7 +10,7 @@ A Streamlit and FastAPI app for searching equipment manuals. Ask a question and 
 
 - [Try the live app](https://biomedical-equipment-ai-assistant.streamlit.app/) with the preloaded sample manuals.
 - [Watch the 20-second demo](biomedical-equipment-ai-assistant/#demo) to see a PDF upload, a follow-up question, and a source citation.
-- [See how the app was verified](biomedical-equipment-ai-assistant/#verification), including manual filtering, follow-up retrieval, and questions without supporting evidence.
+- [See the live benchmark](biomedical-equipment-ai-assistant/#live-demo-benchmark). Eight of eight answers cited the correct page, including all four follow-ups. Median time to first text was 1.71 seconds across the eight answerable questions.
 - [Run the app locally](biomedical-equipment-ai-assistant/#run-locally) with Docker Compose or uv.
 
 ## Other projects
