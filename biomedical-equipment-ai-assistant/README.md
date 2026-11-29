@@ -38,7 +38,7 @@ Alternatively, start both services with `docker compose up --build` from the sam
 ## Try the merged workflow
 
 1. Upload two PDFs containing searchable text. Select one in **Search manual**.
-2. Ask a question whose answer appears in the selected manual. Expand **Retrieved manual passages** and compare the numbered references with the excerpt, printed page label, and PDF page number.
+2. Ask a question whose answer appears in the selected manual. The draft appears as it is generated. When the response finishes, expand **Retrieved manual passages** and compare the numbered references with the excerpt, printed page label, and PDF page number.
 3. Ask a follow-up in the same chat, then ask about a detail absent from the manual.
 
 The API applies the manual filter to keyword and vector search. It uses prior questions in the same chat and manual scope to resolve a follow-up before retrieval. The source panel is built from retrieved PDF metadata. Gemini receives the text needed for embedding and answering. Use manuals you are authorized to share with the configured provider.
@@ -53,11 +53,13 @@ The app is designed for local use. Indexed manuals are shared by users of the sa
 | `GET /manuals` | List indexed filenames. |
 | `POST /upload-manuals` | Upload PDFs as multipart fields named `files`. |
 | `POST /ask` | Submit `question`, `session_id`, and an optional `manual` filename. Read the answer and source excerpts in the JSON response. |
-| `POST /ask-stream` | Use the same request fields and receive streamed plain text. |
+| `POST /ask-stream` | Use the same request fields and send `Accept: application/x-ndjson` for structured streaming. Clients that omit this header receive the original plain-text format. |
+
+The structured stream sends one JSON object per line. A `delta` event contains draft `text`. A `final` event contains the authoritative `response` with the same fields as `/ask`, including the retrieved excerpts and page labels. A failed stream sends an `error` event with a `message`. Streamlit discards a failed draft and saves only completed answers to the chat.
 
 ## Verification
 
-Run the UI-to-API integration test with `uv run python -m unittest discover -s tests -v`. It uses Streamlit's app testing API, a loopback FastAPI server, a temporary Chroma database, synthetic PDFs, and deterministic substitutes for Gemini. It checks upload, manual selection, page labels, follow-up retrieval, and abstention with no API calls to Gemini.
+Run the UI-to-API integration test with `uv run python -m unittest discover -s tests -v`. It uses Streamlit's app testing API, a loopback FastAPI server, a temporary Chroma database, synthetic PDFs, and deterministic substitutes for Gemini. It checks that a text chunk reaches the client before generation finishes, plus manual selection, follow-up retrieval, page labels, abstention, and interrupted streams.
 
 To evaluate with Gemini, upload manuals and prepare a JSON array of labeled questions. Omit `manual` to search all manuals. Reuse a `session_id` for turns belonging to the same conversation.
 

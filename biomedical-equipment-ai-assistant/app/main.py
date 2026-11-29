@@ -1,9 +1,11 @@
+import json
 import logging
+from contextlib import aclosing
 from functools import lru_cache
 from typing import Annotated
 
 import fitz
-from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
@@ -15,6 +17,7 @@ from app.utils import process_pdf
 
 logger = logging.getLogger(__name__)
 ManualFile = Annotated[UploadFile, WithJsonSchema({"type": "string", "format": "binary"})]
+NDJSON = "application/x-ndjson"
 
 app = FastAPI(title="Biomedical Equipment AI Assistant", version="1.1.0")
 app.add_middleware(
@@ -61,10 +64,29 @@ async def ask_biomedical_ai(
 async def ask_biomedical_ai_stream(
     request: ChatRequest,
     engine: BiomedicalAIEngine = Depends(get_ai_engine),
+    accept: Annotated[str, Header()] = "",
 ):
+    headers = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+    if NDJSON in {part.partition(";")[0].strip().lower() for part in accept.split(",")}:
+        async def events():
+            try:
+                async with aclosing(engine.stream_answer(
+                    request.question, request.session_id, request.manual,
+                )) as stream:
+                    async for event in stream:
+                        if isinstance(event, str):
+                            yield json.dumps({"type": "delta", "text": event}) + "\n"
+                        else:
+                            yield json.dumps({"type": "final", "response": event.model_dump()}) + "\n"
+            except Exception:
+                logger.exception("Chat stream failed")
+                yield json.dumps({"type": "error", "message": "The answer stream failed. Try again."}) + "\n"
+
+        return StreamingResponse(events(), media_type=NDJSON, headers=headers)
     return StreamingResponse(
         engine.stream_question(request.question, request.session_id, request.manual),
         media_type="text/plain",
+        headers=headers,
     )
 
 

@@ -2,6 +2,8 @@ import asyncio
 import os
 import re
 import time
+from collections.abc import AsyncGenerator
+from contextlib import aclosing
 from threading import Lock
 
 from dotenv import load_dotenv
@@ -141,6 +143,18 @@ class BiomedicalAIEngine:
     async def answer_question(
         self, question: str, session_id: str, manual: str | None = None,
     ) -> ChatResponse:
+        async with aclosing(self.stream_answer(question, session_id, manual)) as stream:
+            async for event in stream:
+                if isinstance(event, ChatResponse):
+                    return event
+        raise RuntimeError("The answer stream ended without a final response.")
+
+    async def ask_question(self, question: str, session_id: str):
+        return (await self.answer_question(question, session_id)).answer
+
+    async def stream_answer(
+        self, question: str, session_id: str, manual: str | None = None,
+    ) -> AsyncGenerator[str | ChatResponse, None]:
         key = (session_id, manual)
         lock = self.session_locks.setdefault(key, asyncio.Lock())
         async with lock:
@@ -149,35 +163,34 @@ class BiomedicalAIEngine:
             answer = NO_ANSWER
             if sources:
                 chain = ANSWER_PROMPT | self.llm | StrOutputParser()
-                generated = (await chain.ainvoke(inputs)).strip()
+                chunks = []
+                async with aclosing(chain.astream(inputs)) as stream:
+                    async for chunk in stream:
+                        if chunk:
+                            chunks.append(chunk)
+                            yield chunk
+                generated = "".join(chunks).strip()
                 references = {int(number) for number in re.findall(r"\[(\d{1,4})\]", generated)}
                 if references and references <= {source.reference for source in sources}:
                     answer = generated
                 self._save_turn(key, history, question, answer)
-            return ChatResponse(answer=answer, session_id=session_id, sources=sources)
+        yield ChatResponse(answer=answer, session_id=session_id, sources=sources)
 
-    async def ask_question(self, question: str, session_id: str):
-        return (await self.answer_question(question, session_id)).answer
-
-    async def stream_question(self, question: str, session_id: str, manual: str | None = None):
-        key = (session_id, manual)
-        lock = self.session_locks.setdefault(key, asyncio.Lock())
-        async with lock:
-            history = self.history.get(key, [])
-            inputs, sources = await self._prepare_turn(question, manual, history)
-            if not sources:
-                yield NO_ANSWER
-                return
-            source_text = "\n".join(
-                f"[{source.reference}] {source.manual}, page {source.page_label or 'unknown'}"
-                for source in sources
-            )
-            chain = ANSWER_PROMPT | self.llm | StrOutputParser()
-            chunks = []
-            async for chunk in chain.astream(inputs):
-                chunks.append(chunk)
-                yield chunk
-            answer = "".join(chunks)
-            self._save_turn(key, history, question, answer)
-            if answer.strip() != NO_ANSWER:
-                yield f"\n\nSources:\n{source_text}"
+    async def stream_question(
+        self, question: str, session_id: str, manual: str | None = None,
+    ) -> AsyncGenerator[str, None]:
+        draft = []
+        async with aclosing(self.stream_answer(question, session_id, manual)) as stream:
+            async for event in stream:
+                if isinstance(event, str):
+                    draft.append(event)
+                    yield event
+                elif event.answer != "".join(draft).strip():
+                    prefix = "\n\nFinal answer: " if draft else ""
+                    yield prefix + event.answer
+                elif event.answer != NO_ANSWER:
+                    source_text = "\n".join(
+                        f"[{source.reference}] {source.manual}, page {source.page_label or 'unknown'}"
+                        for source in event.sources
+                    )
+                    yield f"\n\nSources:\n{source_text}"
