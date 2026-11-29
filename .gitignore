@@ -1,5 +1,14 @@
-# Environments
+# Local credentials and environment overrides
 .env
+.env.*
+*.env
+*.env.*
+
+# Local resume PDFs and generated files
+/output/
+*[Rr][Ee][Ss][Uu][Mm][Ee]*.[Pp][Dd][Ff]
+
+# Python environments
 venv/
 env/
 .venv/
