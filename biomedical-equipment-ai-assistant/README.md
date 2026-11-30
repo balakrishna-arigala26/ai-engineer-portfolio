@@ -125,6 +125,8 @@ On **30 November 2026**, I tested 10 turns across four browser chat sessions on 
 
 ## Post-restart verification
 
+During the live upload test, the app rejected an invalid admin token and kept the upload form locked. An authorized admin then indexed a synthetic Atlas test PDF, which was removed afterward.
+
 After restarting the live demo, I verified that **Search manual** listed only the two bundled samples. I asked “How often should I inspect the inlet filter?” and then “Where should I record it?” with each manual selected.
 
 | Sample manual | Inspection interval | Follow-up answer | Verified citation for both answers |
