@@ -56,8 +56,9 @@ class AppFlowTest(unittest.TestCase):
             question = messages[-1].content
             observed.append((question, instructions))
             if instructions.startswith("Rewrite"):
-                self.assertTrue(any(msg.content == FIRST_QUESTION for msg in messages))
-                return REWRITTEN if question == FOLLOW_UP else question
+                earlier, _, latest = question.partition("\n\nLatest question:\n")
+                self.assertIn(FIRST_QUESTION, earlier)
+                return REWRITTEN if latest == FOLLOW_UP else latest
             if question == MISSING_QUESTION:
                 return NO_ANSWER
             if question == INVALID_CITATION:

@@ -22,6 +22,7 @@ ATLAS = "atlas-training-manual.pdf"
 ORION = "orion-training-manual.pdf"
 FIRST = "How often should I inspect the inlet filter?"
 FOLLOW_UP = "Where should I record it?"
+STANDALONE_FOLLOW_UP = "Where should I record the inlet filter inspection?"
 TOKEN = "test-admin-token"
 
 
@@ -30,10 +31,17 @@ def model_response(prompt):
     instructions = messages[0].content
     question = messages[-1].content
     if instructions.startswith("Rewrite"):
-        return "Where do I record an inlet filter inspection?"
-    if question == FOLLOW_UP and not any(message.content == FIRST for message in messages[1:-1]):
+        earlier, _, latest = question.partition("\n\nLatest question:\n")
+        if latest == FOLLOW_UP and FIRST in earlier:
+            return STANDALONE_FOLLOW_UP
+        return latest
+    if question == FOLLOW_UP and len(messages) == 2:
         return NO_ANSWER
-    answer = "Atlas Maintenance Log" if question == FOLLOW_UP else "30 days"
+    if "Orion Service Checklist" in instructions:
+        interval, log = "90 days", "Orion Service Checklist"
+    else:
+        interval, log = "30 days", "Atlas Maintenance Log"
+    answer = log if question == STANDALONE_FOLLOW_UP else interval
     return f"{answer}. [1]"
 
 
@@ -59,22 +67,28 @@ class DemoTest(unittest.TestCase):
     def test_startup_seeds_manuals_and_isolates_chat_sessions(self):
         self.assertEqual(self.client.get("/manuals").json(), [ATLAS, ORION])
 
-        def ask(question, session):
-            response = self.client.post("/ask", json={
-                "question": question, "session_id": session, "manual": ATLAS,
-            })
+        def ask(question, session, manual):
+            response = self.client.post(
+                "/ask-stream", headers={"Accept": "application/x-ndjson"},
+                json={"question": question, "session_id": session, "manual": manual},
+            )
             self.assertEqual(response.status_code, 200)
-            return response.json()
+            final = json.loads(response.text.splitlines()[-1])
+            self.assertEqual(final["type"], "final")
+            return final["response"]
 
-        first = ask(FIRST, "visitor-one")
-        self.assertEqual(first["answer"], "30 days. [1]")
-        self.assertEqual(ask(FOLLOW_UP, "visitor-two")["answer"], NO_ANSWER)
-        follow_up = ask(FOLLOW_UP, "visitor-one")
-        self.assertEqual(follow_up["answer"], "Atlas Maintenance Log. [1]")
-        self.assertEqual(len(follow_up["sources"]), 1)
-        source = follow_up["sources"][0]
-        self.assertEqual((source["manual"], source["page_label"], source["pdf_page"]), (ATLAS, "M-10", 1))
-        self.assertIn("Atlas Maintenance Log", source["excerpt"])
+        for manual, interval, log, page in (
+            (ATLAS, "30 days", "Atlas Maintenance Log", "M-10"),
+            (ORION, "90 days", "Orion Service Checklist", "C-4"),
+        ):
+            with self.subTest(manual=manual):
+                self.assertEqual(ask(FIRST, "visitor-one", manual)["answer"], f"{interval}. [1]")
+                self.assertEqual(ask(FOLLOW_UP, "visitor-two", manual)["answer"], NO_ANSWER)
+                follow_up = ask(FOLLOW_UP, "visitor-one", manual)
+                self.assertEqual(follow_up["answer"], f"{log}. [1]")
+                source, = follow_up["sources"]
+                self.assertEqual((source["manual"], source["page_label"], source["pdf_page"]), (manual, page, 1))
+                self.assertIn(log, source["excerpt"])
 
     def test_uploads_require_an_admin_token(self):
         pdf = (demo.SAMPLE_MANUALS / ATLAS).read_bytes()
