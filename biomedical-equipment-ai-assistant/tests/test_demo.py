@@ -154,6 +154,9 @@ class DemoTest(unittest.TestCase):
 
         self.enterContext(patch.object(requests.Session, "request", relay))
         ui = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "frontend" / "ui.py")).run()
+        self.assertEqual(ui.main.selectbox[0].value, ATLAS)
+        self.assertTrue(any("Example questions" in entry.value for entry in ui.main.markdown))
+        self.assertEqual(ui.sidebar.expander[0].label, "Try your own PDF (optional)")
         ui.file_uploader[0].set_value([("visitor.pdf", (demo.SAMPLE_MANUALS / ATLAS).read_bytes(),
                                        "application/pdf")])
         next(button for button in ui.button if button.label == "Index for this session").click().run()
@@ -164,8 +167,8 @@ class DemoTest(unittest.TestCase):
         next(button for button in ui.button if button.label == "Remove my PDF").click().run()
         self.assertFalse(ui.exception)
         self.assertFalse(any(button.label == "Remove my PDF" for button in ui.button))
-        self.assertEqual(ui.selectbox[0].options, ["All manuals", ATLAS, ORION])
-        self.assertEqual(ui.selectbox[0].value, "")
+        self.assertEqual(ui.selectbox[0].options, ["Atlas Training Unit", "Orion Training Console", "All manuals"])
+        self.assertEqual(ui.selectbox[0].value, ATLAS)
 
     def test_demo_session_limits_include_streaming(self):
         with patch.object(demo, "MAX_SESSION_REQUESTS_PER_MINUTE", 1):

@@ -8,6 +8,10 @@ import streamlit as st
 API_URL = os.getenv("API_URL", "http://localhost:8000").rstrip("/")
 DEMO_MODE = os.getenv("DEMO_MODE") == "1"
 NDJSON = "application/x-ndjson"
+DEMO_MANUAL_LABELS = {
+    "atlas-training-manual.pdf": "Atlas Training Unit",
+    "orion-training-manual.pdf": "Orion Training Console",
+}
 
 
 def check_response(response):
@@ -108,7 +112,7 @@ def session_uploads(headers):
         st.error(f"Could not load your PDF. {exc}")
         return None
 
-    with st.expander("Try your own PDF"):
+    with st.expander("Try your own PDF (optional)"):
         if error := st.session_state.pop("session_upload_error", None):
             st.error(error)
         st.caption(
@@ -141,17 +145,20 @@ def session_uploads(headers):
 st.set_page_config(page_title="Biomedical Equipment AI Assistant")
 st.title("Biomedical Equipment AI Assistant")
 st.caption("Ask a question about an equipment manual and check the source passages.")
+if DEMO_MODE:
+    st.subheader("Start with a preloaded manual")
+    st.caption("Atlas and Orion are fictional sample manuals ready to search.")
+    manual_picker = st.container()
 
 if "session_id" not in st.session_state:
     st.session_state.session_id = str(uuid.uuid4())
     st.session_state.messages = {}
 
 with st.sidebar:
-    st.header("Equipment manuals")
+    st.header("Demo tools" if DEMO_MODE else "Equipment manuals")
     session_headers = {"X-Demo-Session": st.session_state.session_id}
     private_manual = None
     if DEMO_MODE:
-        st.caption("Sample manuals are fictional and already indexed.")
         private_manual = session_uploads(session_headers)
         previous = st.session_state.get("private_manual_id")
         current = private_manual["id"] if private_manual else None
@@ -190,13 +197,20 @@ with st.sidebar:
 
     choices = ["", *manuals]
     labels = {"": "All manuals"}
+    default_manual = manuals[0] if len(manuals) == 1 else ""
+    if DEMO_MODE:
+        labels.update(DEMO_MANUAL_LABELS)
+        default_manual = next((name for name in DEMO_MANUAL_LABELS if name in manuals), default_manual)
+        if default_manual:
+            choices = [default_manual, *(name for name in manuals if name != default_manual), ""]
     if private_manual:
         choices.append(private_manual["id"])
         labels[private_manual["id"]] = f"Your PDF · {private_manual['name']}"
     if "manual_selection" in st.session_state and st.session_state.manual_selection not in choices:
-        st.session_state.manual_selection = ""
-    manual = st.selectbox(
-        "Search manual", choices, index=1 if len(choices) == 2 else 0, key="manual_selection",
+        st.session_state.manual_selection = default_manual
+    picker = manual_picker if DEMO_MODE else st.sidebar
+    manual = picker.selectbox(
+        "Search manual", choices, index=choices.index(default_manual), key="manual_selection",
         format_func=lambda value: labels.get(value, value),
     ) or None
     if st.button("Clear chat"):
@@ -213,8 +227,10 @@ with st.sidebar:
 messages = st.session_state.messages.setdefault(manual, [])
 if DEMO_MODE and manuals and not messages and (not private_manual or manual != private_manual["id"]):
     st.markdown(
-        'Try **How often should I inspect the inlet filter?** and then '
-        '**Where should I record it?** Select a sample manual before asking.'
+        "**Example questions**\n\n"
+        "1. How often should I inspect the inlet filter?\n"
+        "2. Where should I record it?\n\n"
+        "Ask both in the same chat, then open **Retrieved manual passages** to check the cited page."
     )
 for message in messages:
     with st.chat_message(message["role"]):

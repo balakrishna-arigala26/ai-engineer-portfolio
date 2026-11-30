@@ -6,7 +6,7 @@ A Streamlit app for asking questions about biomedical equipment manuals and chec
 
 **Start with a preloaded manual.** The Atlas and Orion samples are ready to search as soon as the app opens. [Open the live demo](https://biomedical-equipment-ai-assistant.streamlit.app/)
 
-1. Under **Search manual**, select `atlas-training-manual.pdf` or `orion-training-manual.pdf`.
+1. Under **Search manual**, use the preselected **Atlas Training Unit** or switch to **Orion Training Console**.
 2. Ask “How often should I inspect the inlet filter?” Then ask “Where should I record it?” in the same chat.
 3. Open **Retrieved manual passages** to check the supporting text. Atlas cites page **M-10** and Orion cites page **C-4**.
 
@@ -14,7 +14,7 @@ A Streamlit app for asking questions about biomedical equipment manuals and chec
 
 ### Optional: try your own PDF
 
-Open **Try your own PDF**, choose a shareable PDF with searchable text (up to 2 MB and 10 pages), and click **Index for this session**. You can ask questions about it under **Your PDF**. The upload is available only in your session for up to 30 minutes. Use **Remove my PDF** to remove it sooner. No admin token is needed. Gemini receives relevant excerpts when answering questions.
+In the sidebar, open **Try your own PDF (optional)**, choose a shareable PDF with searchable text (up to 2 MB and 10 pages), and click **Index for this session**. You can ask questions about it under **Your PDF**. The upload is available only in your session for up to 30 minutes. Use **Remove my PDF** to remove it sooner. No admin token is needed. Gemini receives relevant excerpts when answering questions.
 
 ### Recorded walkthrough
 
