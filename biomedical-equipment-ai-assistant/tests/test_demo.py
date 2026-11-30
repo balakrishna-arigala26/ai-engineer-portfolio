@@ -3,12 +3,16 @@ import os
 import tempfile
 import unittest
 from collections import deque
+from pathlib import Path
 from unittest.mock import patch
+from urllib.parse import urlsplit
 from uuid import uuid4
 
+import requests
 from fastapi.testclient import TestClient
 from langchain_core.embeddings import DeterministicFakeEmbedding
 from langchain_core.runnables import RunnableLambda
+from streamlit.testing.v1 import AppTest
 
 from app import demo
 from app.engine import NO_ANSWER, BiomedicalAIEngine
@@ -135,6 +139,33 @@ class DemoTest(unittest.TestCase):
                                         headers={"X-Demo-Session": str(uuid4())})
         self.assertEqual(response.status_code, 413)
         self.assertEqual(self.client.get("/manuals").json(), [ATLAS, ORION])
+
+    def test_removing_visitor_pdf_refreshes_the_manual_selector(self):
+        def relay(_session, method, url, **kwargs):
+            result = self.client.request(
+                method, urlsplit(url).path, headers=kwargs.get("headers"), files=kwargs.get("files"),
+            )
+            response = requests.Response()
+            response.status_code = result.status_code
+            response.reason = result.reason_phrase
+            response.headers.update(result.headers)
+            response._content = result.content
+            return response
+
+        self.enterContext(patch.object(requests.Session, "request", relay))
+        ui = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "frontend" / "ui.py")).run()
+        ui.file_uploader[0].set_value([("visitor.pdf", (demo.SAMPLE_MANUALS / ATLAS).read_bytes(),
+                                       "application/pdf")])
+        next(button for button in ui.button if button.label == "Index for this session").click().run()
+        self.assertFalse(ui.exception)
+        self.assertIn("Your PDF · visitor.pdf", ui.selectbox[0].options)
+        self.assertTrue(ui.selectbox[0].value.startswith("session-pdf:"))
+
+        next(button for button in ui.button if button.label == "Remove my PDF").click().run()
+        self.assertFalse(ui.exception)
+        self.assertFalse(any(button.label == "Remove my PDF" for button in ui.button))
+        self.assertEqual(ui.selectbox[0].options, ["All manuals", ATLAS, ORION])
+        self.assertEqual(ui.selectbox[0].value, "")
 
     def test_demo_session_limits_include_streaming(self):
         with patch.object(demo, "MAX_SESSION_REQUESTS_PER_MINUTE", 1):

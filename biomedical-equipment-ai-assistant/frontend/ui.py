@@ -94,6 +94,13 @@ def remove_session_pdf(headers):
         check_response(response)
 
 
+def remove_visitor_pdf(headers):
+    try:
+        remove_session_pdf(headers)
+    except requests.RequestException as exc:
+        st.session_state.session_upload_error = f"Could not remove your PDF. {exc}"
+
+
 def session_uploads(headers):
     try:
         manual = check_response(requests.get(f"{API_URL}/session-manual", headers=headers, timeout=10))
@@ -102,6 +109,8 @@ def session_uploads(headers):
         return None
 
     with st.expander("Try your own PDF"):
+        if error := st.session_state.pop("session_upload_error", None):
+            st.error(error)
         st.caption(
             "Use a shareable sample PDF, up to 2 MB and 10 pages. It stays in this chat session "
             "for up to 30 minutes. Gemini receives the excerpts needed to answer your questions."
@@ -122,9 +131,8 @@ def session_uploads(headers):
                     ))
                 st.session_state.manual_selection = manual["id"]
                 st.success("Your PDF is ready.")
-            if manual and st.button("Remove my PDF"):
-                remove_session_pdf(headers)
-                manual = None
+            if manual:
+                st.button("Remove my PDF", on_click=remove_visitor_pdf, args=(headers,))
         except requests.RequestException as exc:
             st.error(f"Could not update your PDF. {exc}")
     return manual
@@ -180,17 +188,17 @@ with st.sidebar:
         st.error(f"Could not load manuals. {exc}")
         manuals = []
 
-    choices = [None, *manuals]
-    labels = {None: "All manuals"}
+    choices = ["", *manuals]
+    labels = {"": "All manuals"}
     if private_manual:
         choices.append(private_manual["id"])
         labels[private_manual["id"]] = f"Your PDF · {private_manual['name']}"
-    if st.session_state.get("manual_selection") not in choices:
-        st.session_state.manual_selection = None
+    if "manual_selection" in st.session_state and st.session_state.manual_selection not in choices:
+        st.session_state.manual_selection = ""
     manual = st.selectbox(
         "Search manual", choices, index=1 if len(choices) == 2 else 0, key="manual_selection",
         format_func=lambda value: labels.get(value, value),
-    )
+    ) or None
     if st.button("Clear chat"):
         try:
             if private_manual:
