@@ -123,6 +123,17 @@ On **30 November 2026**, I tested 10 turns across four browser chat sessions on 
 | Orion 2 | Initial | Where do I document an inlet filter inspection? | Orion Service Checklist · C-4 | 1,401 ms |
 | Orion 2 | Follow-up | How often is it due? | Every 90 days · C-4 | 2,032 ms |
 
+## Post-restart verification
+
+After restarting the live demo, I verified that **Search manual** listed only the two bundled samples. I asked “How often should I inspect the inlet filter?” and then “Where should I record it?” with each manual selected.
+
+| Sample manual | Inspection interval | Follow-up answer | Verified citation for both answers |
+| --- | --- | --- | --- |
+| Atlas | Every 30 days | Atlas Maintenance Log | M-10 (PDF page 1) |
+| Orion | Every 90 days | Orion Service Checklist | C-4 (PDF page 1) |
+
+For Atlas’s warranty period and Orion’s inlet-filter replacement part number, the demo correctly replied, “I cannot find this in the uploaded manuals.”
+
 ## Verification
 
 Run the UI-to-API integration test with `uv run python -m unittest discover -s tests -v`. It uses Streamlit's app testing API, a loopback FastAPI server, a temporary Chroma database, synthetic PDFs, and deterministic substitutes for Gemini. It checks that a text chunk reaches the client before generation finishes, plus manual selection, follow-up retrieval, page labels, abstention, and interrupted streams.
