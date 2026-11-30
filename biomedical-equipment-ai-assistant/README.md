@@ -12,6 +12,8 @@ A Streamlit app for asking questions about biomedical equipment manuals and chec
 
 [See the live benchmark results](#live-demo-benchmark) for citation accuracy and time to first text, including follow-up questions.
 
+[See the latest live retest](#latest-live-retest) for the example follow-ups and questions the manuals could not answer.
+
 ### Optional: try your own PDF
 
 In the sidebar, open **Try your own PDF (optional)**, choose a shareable PDF with searchable text (up to 2 MB and 10 pages), and click **Index for this session**. You can ask questions about it under **Your PDF**. The upload is available only in your session for up to 30 minutes. Use **Remove my PDF** to remove it sooner. No admin token is needed. Gemini receives relevant excerpts when answering questions.
@@ -138,16 +140,23 @@ On **30 November 2026**, I tested 10 turns across four browser chat sessions on 
 
 ## Post-restart verification
 
-During the live upload test, the app rejected an invalid admin token and kept the upload form locked. An authorized admin then indexed a synthetic Atlas test PDF, which was removed afterward.
+During the live upload test, the app rejected an invalid admin token and kept the upload form locked. An authorized admin then indexed a synthetic Atlas test PDF, which was removed afterward. After restarting, I verified that **Search manual** listed only the two bundled sample manuals.
 
-After restarting the live demo, I verified that **Search manual** listed only the two bundled samples. I asked “How often should I inspect the inlet filter?” and then “Where should I record it?” with each manual selected.
+### Latest live retest
 
-| Sample manual | Inspection interval | Follow-up answer | Verified citation for both answers |
+On **30 November 2026**, I retested the public app after deploying the follow-up fix. I selected each preloaded manual, asked “How often should I inspect the inlet filter?” and then asked “Where should I record it?” in the same chat. I checked the completed follow-up answer against its cited passage.
+
+| Sample manual | Inspection interval | Follow-up answer | Verified follow-up citation |
 | --- | --- | --- | --- |
-| Atlas | Every 30 days | Atlas Maintenance Log | M-10 (PDF page 1) |
-| Orion | Every 90 days | Orion Service Checklist | C-4 (PDF page 1) |
+| Atlas Training Unit | Every 30 days | Atlas Maintenance Log | M-10 (PDF page 1) |
+| Orion Training Console | Every 90 days | Orion Service Checklist | C-4 (PDF page 1) |
 
-For Atlas’s warranty period and Orion’s inlet-filter replacement part number, the demo correctly replied, “I cannot find this in the uploaded manuals.”
+I then asked a question the selected manual did not cover in each chat.
+
+- **Atlas** — “What is the warranty period for the Atlas Training Unit?”
+- **Orion** — “Which replacement part number should I order for the inlet filter?”
+
+The app answered both with “I cannot find this in the uploaded manuals.”
 
 ## Verification
 
