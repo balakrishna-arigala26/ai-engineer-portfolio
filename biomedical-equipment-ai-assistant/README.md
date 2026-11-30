@@ -1,14 +1,22 @@
 # Biomedical Equipment AI Assistant
 
-A Streamlit app for searching biomedical equipment manuals. Upload a searchable PDF, select the manual, ask a question, and inspect the retrieved text. The FastAPI backend handles ingestion, hybrid retrieval, and conversational context.
+A Streamlit app for asking questions about biomedical equipment manuals and checking the cited pages. The FastAPI backend handles ingestion, hybrid retrieval, and conversational context.
 
 ## Demo
 
-[Try the live app](https://biomedical-equipment-ai-assistant.streamlit.app/). Select a sample manual in the sidebar, then ask “How often should I inspect the inlet filter?” Follow up with “Where should I record it?” and open **Retrieved manual passages** to check the citation.
+**Start with a preloaded manual.** The Atlas and Orion samples are ready to search as soon as the app opens. [Open the live demo](https://biomedical-equipment-ai-assistant.streamlit.app/)
 
-To try a different sample, open **Try your own PDF** and click **Index for this session**. The PDF appears as **Your PDF** in your manual selector. Use a shareable PDF with searchable text, up to 2 MB and 10 pages.
+1. Under **Search manual**, select `atlas-training-manual.pdf` or `orion-training-manual.pdf`.
+2. Ask “How often should I inspect the inlet filter?” Then ask “Where should I record it?” in the same chat.
+3. Open **Retrieved manual passages** to check the supporting text. Atlas cites page **M-10** and Orion cites page **C-4**.
 
 [See the live benchmark results](#live-demo-benchmark) for citation accuracy and time to first text, including follow-up questions.
+
+### Optional: try your own PDF
+
+Open **Try your own PDF**, choose a shareable PDF with searchable text (up to 2 MB and 10 pages), and click **Index for this session**. You can ask questions about it under **Your PDF**. The upload is available only in your session for up to 30 minutes. Use **Remove my PDF** to remove it sooner. No admin token is needed. Gemini receives relevant excerpts when answering questions.
+
+### Recorded walkthrough
 
 ![Animated walkthrough showing a PDF upload, a follow-up question, and a citation to page M-10.](assets/images/biomedical-assistant-demo.gif)
 
@@ -45,7 +53,7 @@ Alternatively, start both services with `docker compose up --build` from the sam
 
 The demo starts with the fictional [Atlas Training Unit](sample_manuals/atlas-training-manual.pdf) and [Orion Training Console](sample_manuals/orion-training-manual.pdf) manuals. Visitors can ask questions and inspect citations in separate Streamlit sessions. The public server exposes Streamlit, and FastAPI listens on the container's loopback interface. The API applies per-session and instance-wide chat limits.
 
-To preview the hosted configuration locally, set `GOOGLE_API_KEY` in the process environment and run `uv run python -m app.serve_demo`. Open [the demo](http://localhost:8080). Set a strong `DEMO_ADMIN_TOKEN` in the server environment to enable uploads. Open **Administrator access** in the sidebar and enter the token to unlock the form. Every demo upload requires the token at the API.
+To preview the hosted configuration locally, set `GOOGLE_API_KEY` in the process environment and run `uv run python -m app.serve_demo`. Open [the demo](http://localhost:8080). Set a strong `DEMO_ADMIN_TOKEN` in the server environment to enable uploads to the shared library. Open **Administrator access** in the sidebar and enter the token to unlock the shared upload form.
 
 Use synthetic or shareable PDFs for demo uploads. Admin uploads and chat history are stored on the current instance. When it restarts, the two bundled manuals are indexed again.
 

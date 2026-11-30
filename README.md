@@ -8,9 +8,9 @@ I build Python applications with FastAPI, retrieval-augmented generation (RAG), 
 
 A Streamlit and FastAPI app for searching equipment manuals. Ask a question and a follow-up, then check the answer against the retrieved excerpt and page number.
 
-- [Try the live app](https://biomedical-equipment-ai-assistant.streamlit.app/) with the preloaded sample manuals.
-- [Watch the 20-second demo](biomedical-equipment-ai-assistant/#demo) to see a PDF upload, a follow-up question, and a source citation.
+- Start with the preloaded Atlas or Orion manual. Ask a question, follow up, and check the cited page. [Open the live demo](https://biomedical-equipment-ai-assistant.streamlit.app/) · [Follow the quick walkthrough](biomedical-equipment-ai-assistant/#demo)
 - [See the live benchmark](biomedical-equipment-ai-assistant/#live-demo-benchmark). Eight of eight answers cited the correct page, including all four follow-ups. Median time to first text was 1.71 seconds across the eight answerable questions.
+- You can also try a shareable sample PDF in your own session. [Optional PDF upload](biomedical-equipment-ai-assistant/#optional-try-your-own-pdf)
 - [Run the app locally](biomedical-equipment-ai-assistant/#run-locally) with Docker Compose or uv.
 
 ## Other projects
