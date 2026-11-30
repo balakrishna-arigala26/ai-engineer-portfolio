@@ -6,6 +6,8 @@ A Streamlit app for searching biomedical equipment manuals. Upload a searchable 
 
 [Try the live app](https://biomedical-equipment-ai-assistant.streamlit.app/). Select a sample manual in the sidebar, then ask “How often should I inspect the inlet filter?” Follow up with “Where should I record it?” and open **Retrieved manual passages** to check the citation.
 
+To try a different sample, open **Try your own PDF** and click **Index for this session**. The PDF appears as **Your PDF** in your manual selector. Use a shareable PDF with searchable text, up to 2 MB and 10 pages.
+
 [See the live benchmark results](#live-demo-benchmark) for citation accuracy and time to first text, including follow-up questions.
 
 ![Animated walkthrough showing a PDF upload, a follow-up question, and a citation to page M-10.](assets/images/biomedical-assistant-demo.gif)
@@ -46,6 +48,8 @@ The demo starts with the fictional [Atlas Training Unit](sample_manuals/atlas-tr
 To preview the hosted configuration locally, set `GOOGLE_API_KEY` in the process environment and run `uv run python -m app.serve_demo`. Open [the demo](http://localhost:8080). Set a strong `DEMO_ADMIN_TOKEN` in the server environment to enable uploads. Open **Administrator access** in the sidebar and enter the token to unlock the form. Every demo upload requires the token at the API.
 
 Use synthetic or shareable PDFs for demo uploads. Admin uploads and chat history are stored on the current instance. When it restarts, the two bundled manuals are indexed again.
+
+Visitors can index one PDF in their own session without an admin token. Searchable text and chat history are indexed in memory and available to that session for up to 30 minutes. The demo excludes the PDF from the shared library and **All manuals** search. **Remove my PDF** or **Clear chat** removes it from the active session, and a new upload replaces the old one. Gemini receives the selected excerpts needed to answer a question. The demo also limits upload frequency and the number of active sample PDFs.
 
 ### Deploy on Streamlit Community Cloud
 
@@ -91,7 +95,8 @@ Indexed manuals are shared by users of the same API instance. Conversation histo
 | --- | --- |
 | `GET /health` | Check whether the API process is responding. |
 | `GET /manuals` | List indexed filenames. |
-| `POST /upload-manuals` | Upload PDFs as multipart fields named `files`. Hosted demo mode requires the admin bearer token. |
+| `POST /upload-manuals` | Add PDFs to the shared library as multipart fields named `files`. Hosted demo mode requires the admin bearer token. |
+| `GET / POST / DELETE /session-manual` | Read, index, or remove the hosted visitor session’s sample PDF. Streamlit passes the current session ID in the `X-Demo-Session` header. |
 | `POST /ask` | Submit `question`, `session_id`, and an optional `manual` filename. Read the answer and source excerpts in the JSON response. |
 | `POST /ask-stream` | Use the same request fields and send `Accept: application/x-ndjson` for structured streaming. Clients that omit this header receive the original plain-text format. |
 

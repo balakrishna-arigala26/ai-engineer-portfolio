@@ -17,6 +17,7 @@ from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
 
 from app.models import ChatResponse, SourcePassage
+from app.session_manuals import PREFIX, SessionManuals
 
 load_dotenv()
 
@@ -62,6 +63,7 @@ class BiomedicalAIEngine:
         )
         self.history: dict[tuple[str, str | None], list[HumanMessage | AIMessage]] = {}
         self.session_locks: dict[tuple[str, str | None], asyncio.Lock] = {}
+        self.session_manuals = SessionManuals()
         self.upload_lock = Lock()
 
     def list_manuals(self) -> list[str]:
@@ -108,8 +110,11 @@ class BiomedicalAIEngine:
             retrievers=[keyword, semantic], weights=[0.5, 0.5],
         )
 
-    async def _prepare_turn(self, question, manual, history):
-        retriever = await asyncio.to_thread(self._get_retriever, manual)
+    async def _prepare_turn(self, question, manual, history, session_manual=None):
+        retriever = (
+            session_manual.retriever if session_manual is not None
+            else await asyncio.to_thread(self._get_retriever, manual)
+        )
         if retriever is None:
             return {}, []
 
@@ -156,10 +161,16 @@ class BiomedicalAIEngine:
         self, question: str, session_id: str, manual: str | None = None,
     ) -> AsyncGenerator[str | ChatResponse, None]:
         key = (session_id, manual)
-        lock = self.session_locks.setdefault(key, asyncio.Lock())
+        session_manual = None
+        if manual and re.fullmatch(rf"{PREFIX}[0-9a-f]{{32}}", manual):
+            session_manual = self.session_manuals.get(session_id)
+            if session_manual is None or session_manual.selector != manual:
+                yield ChatResponse(answer=NO_ANSWER, session_id=session_id)
+                return
+        lock = session_manual.turn_lock if session_manual else self.session_locks.setdefault(key, asyncio.Lock())
         async with lock:
-            history = self.history.get(key, [])
-            inputs, sources = await self._prepare_turn(question, manual, history)
+            history = session_manual.history if session_manual else self.history.get(key, [])
+            inputs, sources = await self._prepare_turn(question, manual, history, session_manual)
             answer = NO_ANSWER
             if sources:
                 chain = ANSWER_PROMPT | self.llm | StrOutputParser()
@@ -173,7 +184,10 @@ class BiomedicalAIEngine:
                 references = {int(number) for number in re.findall(r"\[(\d{1,4})\]", generated)}
                 if references and references <= {source.reference for source in sources}:
                     answer = generated
-                self._save_turn(key, history, question, answer)
+                if session_manual:
+                    session_manual.history = [*history, HumanMessage(question), AIMessage(answer)][-12:]
+                else:
+                    self._save_turn(key, history, question, answer)
         yield ChatResponse(answer=answer, session_id=session_id, sources=sources)
 
     async def stream_question(

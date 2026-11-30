@@ -1,8 +1,10 @@
+import json
 import os
 import tempfile
 import unittest
 from collections import deque
 from unittest.mock import patch
+from uuid import uuid4
 
 from fastapi.testclient import TestClient
 from langchain_core.embeddings import DeterministicFakeEmbedding
@@ -40,6 +42,7 @@ class DemoTest(unittest.TestCase):
             "LANGSMITH_TRACING": "false",
         }))
         self.enterContext(patch.object(demo, "_requests", deque()))
+        self.enterContext(patch.object(demo, "_uploads", deque()))
         db = self.enterContext(tempfile.TemporaryDirectory())
         engine = BiomedicalAIEngine(
             embeddings=DeterministicFakeEmbedding(size=16),
@@ -82,6 +85,56 @@ class DemoTest(unittest.TestCase):
         self.assertEqual(self.client.get("/admin/access", headers=headers).status_code, 200)
         self.assertEqual(self.client.post("/upload-manuals", files=files, headers=headers).status_code, 200)
         self.assertIn("admin-sample.pdf", self.client.get("/manuals").json())
+
+    def test_session_upload_is_queryable_only_by_its_owner_and_can_be_removed(self):
+        first, second = str(uuid4()), str(uuid4())
+        first_headers = {"X-Demo-Session": first}
+        second_headers = {"X-Demo-Session": second}
+        filename = "visitor-sample.pdf"
+        pdf = (demo.SAMPLE_MANUALS / ATLAS).read_bytes()
+        files = {"file": (filename, pdf, "application/pdf")}
+
+        upload = self.client.post("/session-manual", files=files, headers=first_headers)
+        self.assertEqual(upload.status_code, 200)
+        private = upload.json()
+        self.assertEqual(private["name"], filename)
+        self.assertEqual(self.client.get("/session-manual", headers=first_headers).json(), private)
+        self.assertIsNone(self.client.get("/session-manual", headers=second_headers).json())
+        self.assertEqual(self.client.get("/manuals").json(), [ATLAS, ORION])
+
+        ask = {"question": FIRST, "session_id": first, "manual": private["id"]}
+        owner_answer = self.client.post("/ask", json=ask).json()
+        self.assertEqual(owner_answer["answer"], "30 days. [1]")
+        source, = owner_answer["sources"]
+        self.assertEqual((source["manual"], source["page_label"], source["pdf_page"]), (filename, "M-10", 1))
+        self.assertEqual(
+            self.client.post("/ask", json={**ask, "question": FOLLOW_UP}).json()["answer"],
+            "Atlas Maintenance Log. [1]",
+        )
+
+        other = self.client.post("/ask-stream", json={**ask, "session_id": second},
+                                 headers={"Accept": "application/x-ndjson"})
+        event, = [json.loads(line) for line in other.iter_lines()]
+        self.assertEqual(event["response"], {"answer": NO_ANSWER, "session_id": second, "sources": []})
+        self.assertEqual(self.client.post("/ask", json={**ask, "manual": filename}).json()["sources"], [])
+        self.assertNotIn(filename, {s["manual"] for s in self.client.post(
+            "/ask", json={**ask, "manual": None},
+        ).json()["sources"]})
+
+        self.assertEqual(self.client.delete("/session-manual", headers=second_headers).status_code, 204)
+        self.assertEqual(self.client.get("/session-manual", headers=first_headers).json(), private)
+        self.assertEqual(self.client.delete("/session-manual", headers=first_headers).status_code, 204)
+        self.assertIsNone(self.client.get("/session-manual", headers=first_headers).json())
+        self.assertEqual(self.client.post("/ask", json=ask).json()["sources"], [])
+
+    def test_session_upload_rejects_missing_session_and_oversized_pdf(self):
+        files = {"file": ("sample.pdf", (demo.SAMPLE_MANUALS / ATLAS).read_bytes(), "application/pdf")}
+        self.assertEqual(self.client.post("/session-manual", files=files).status_code, 422)
+        with patch("app.main.MAX_SAMPLE_BYTES", 8):
+            response = self.client.post("/session-manual", files=files,
+                                        headers={"X-Demo-Session": str(uuid4())})
+        self.assertEqual(response.status_code, 413)
+        self.assertEqual(self.client.get("/manuals").json(), [ATLAS, ORION])
 
     def test_demo_session_limits_include_streaming(self):
         with patch.object(demo, "MAX_SESSION_REQUESTS_PER_MINUTE", 1):

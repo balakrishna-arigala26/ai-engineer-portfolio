@@ -88,6 +88,48 @@ def upload_headers():
     return None
 
 
+def remove_session_pdf(headers):
+    response = requests.delete(f"{API_URL}/session-manual", headers=headers, timeout=10)
+    if not response.ok:
+        check_response(response)
+
+
+def session_uploads(headers):
+    try:
+        manual = check_response(requests.get(f"{API_URL}/session-manual", headers=headers, timeout=10))
+    except requests.RequestException as exc:
+        st.error(f"Could not load your PDF. {exc}")
+        return None
+
+    with st.expander("Try your own PDF"):
+        st.caption(
+            "Use a shareable sample PDF, up to 2 MB and 10 pages. It stays in this chat session "
+            "for up to 30 minutes. Gemini receives the excerpts needed to answer your questions."
+        )
+        with st.form("session_pdf_upload", clear_on_submit=True):
+            sample = st.file_uploader("Sample PDF with searchable text", type="pdf", max_upload_size=2)
+            submitted = st.form_submit_button("Index for this session")
+        try:
+            if submitted and not sample:
+                st.info("Choose one sample PDF.")
+            if submitted and sample:
+                with st.spinner("Indexing your PDF…"):
+                    manual = check_response(requests.post(
+                        f"{API_URL}/session-manual",
+                        files={"file": (sample.name, sample.getvalue(), "application/pdf")},
+                        headers=headers,
+                        timeout=(5, 30),
+                    ))
+                st.session_state.manual_selection = manual["id"]
+                st.success("Your PDF is ready.")
+            if manual and st.button("Remove my PDF"):
+                remove_session_pdf(headers)
+                manual = None
+        except requests.RequestException as exc:
+            st.error(f"Could not update your PDF. {exc}")
+    return manual
+
+
 st.set_page_config(page_title="Biomedical Equipment AI Assistant")
 st.title("Biomedical Equipment AI Assistant")
 st.caption("Ask a question about an equipment manual and check the source passages.")
@@ -98,8 +140,16 @@ if "session_id" not in st.session_state:
 
 with st.sidebar:
     st.header("Equipment manuals")
+    session_headers = {"X-Demo-Session": st.session_state.session_id}
+    private_manual = None
     if DEMO_MODE:
         st.caption("Sample manuals are fictional and already indexed.")
+        private_manual = session_uploads(session_headers)
+        previous = st.session_state.get("private_manual_id")
+        current = private_manual["id"] if private_manual else None
+        if previous and previous != current:
+            st.session_state.messages.pop(previous, None)
+        st.session_state.private_manual_id = current
     headers = upload_headers()
     if headers is not None:
         if DEMO_MODE:
@@ -130,16 +180,30 @@ with st.sidebar:
         st.error(f"Could not load manuals. {exc}")
         manuals = []
 
+    choices = [None, *manuals]
+    labels = {None: "All manuals"}
+    if private_manual:
+        choices.append(private_manual["id"])
+        labels[private_manual["id"]] = f"Your PDF · {private_manual['name']}"
+    if st.session_state.get("manual_selection") not in choices:
+        st.session_state.manual_selection = None
     manual = st.selectbox(
-        "Search manual", [None, *manuals], index=1 if len(manuals) == 1 else 0,
-        format_func=lambda value: value or "All manuals",
+        "Search manual", choices, index=1 if len(choices) == 2 else 0, key="manual_selection",
+        format_func=lambda value: labels.get(value, value),
     )
     if st.button("Clear chat"):
-        st.session_state.session_id = str(uuid.uuid4())
-        st.session_state.messages = {}
+        try:
+            if private_manual:
+                remove_session_pdf(session_headers)
+        except requests.RequestException as exc:
+            st.error(f"Could not clear chat. {exc}")
+        else:
+            st.session_state.session_id = str(uuid.uuid4())
+            st.session_state.messages = {}
+            st.rerun()
 
 messages = st.session_state.messages.setdefault(manual, [])
-if DEMO_MODE and manuals and not messages:
+if DEMO_MODE and manuals and not messages and (not private_manual or manual != private_manual["id"]):
     st.markdown(
         'Try **How often should I inspect the inlet filter?** and then '
         '**Where should I record it?** Select a sample manual before asking.'
@@ -149,7 +213,7 @@ for message in messages:
         st.markdown(message["content"])
         show_sources(message.get("sources", []))
 
-if question := st.chat_input("Ask about an equipment manual", disabled=not manuals):
+if question := st.chat_input("Ask about an equipment manual", disabled=not (manuals or private_manual)):
     messages.append({"role": "user", "content": question})
     with st.chat_message("user"):
         st.markdown(question)

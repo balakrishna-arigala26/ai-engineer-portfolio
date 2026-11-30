@@ -5,10 +5,16 @@ from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 
-def process_pdf(file_bytes: bytes, filename: str) -> list[Document]:
+class PDFPageLimit(ValueError):
+    pass
+
+
+def process_pdf(file_bytes: bytes, filename: str, *, max_pages: int | None = None) -> list[Document]:
     fingerprint = sha256(file_bytes).hexdigest()
     documents = []
     with fitz.open(stream=file_bytes, filetype="pdf") as pdf:
+        if max_pages is not None and pdf.page_count > max_pages:
+            raise PDFPageLimit(f"Sample PDFs must have at most {max_pages} pages.")
         for page in pdf:
             text = page.get_text("text").strip()
             if text:
