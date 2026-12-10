@@ -81,7 +81,7 @@ class EvaluationTest(unittest.TestCase):
             (
                 "bench-04", (1,),
                 "The Atlas FT-200 uses CSV to export its practice report [1].",
-                "Atlas FT-200 uses CSV format to export the reports.",
+                "Atlas FT-200 uses the CSV format to export the reports.",
                 ("The Atlas FT-200 uses JSON to export its practice report.",),
             ),
             (
@@ -102,7 +102,7 @@ class EvaluationTest(unittest.TestCase):
             (
                 "bench-12", (1,),
                 "The Atlas FT-210 uses JSON to export its practice report [1].",
-                "Atlas FT-210 uses JSON format to export the reports.",
+                "The Atlas FT-210 uses the JSON format to export its practice report.",
                 ("The Atlas FT-210 uses CSV to export its practice report.",),
             ),
             (

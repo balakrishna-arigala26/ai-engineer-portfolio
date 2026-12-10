@@ -51,7 +51,7 @@
     "expected_answer": "CSV",
     "answer_pattern": [
       "(?:(?:the (?:atlas ft-200 )?(?:report )?export format is|(?:the )?atlas ft-200 exports reports (?:in|as)|reports are exported (?:in|as)) )?csv",
-      "(?:the )?atlas ft-200 uses csv(?: format)? to export (?:its|the) (?:practice )?reports?"
+      "(?:the )?atlas ft-200 uses (?:the )?csv(?: format)? to export (?:its|the) (?:practice )?reports?"
     ],
     "expected_evidence": [
       {
@@ -165,7 +165,7 @@
     "expected_answer": "JSON",
     "answer_pattern": [
       "(?:(?:the (?:atlas ft-210 )?(?:report )?export format is|(?:the )?atlas ft-210 exports reports (?:in|as)|reports are exported (?:in|as)) )?json",
-      "(?:the )?atlas ft-210 uses json(?: format)? to export (?:its|the) (?:practice )?reports?"
+      "(?:the )?atlas ft-210 uses (?:the )?json(?: format)? to export (?:its|the) (?:practice )?reports?"
     ],
     "expected_evidence": [
       {
