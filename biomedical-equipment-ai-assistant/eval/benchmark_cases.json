@@ -33,7 +33,10 @@
     "manual": "atlas-ft200-simulator-manual.pdf",
     "session_id": "atlas-ft200",
     "expected_answer": "Blue Ledger",
-    "answer_pattern": "(?:(?:you should )?record (?:it|(?:(?:each|the) )?(?:simulated )?indicator check) in the |the )?blue ledger",
+    "answer_pattern": [
+      "(?:(?:you should )?record (?:it|(?:(?:each|the) )?(?:simulated )?indicator check) in the |the )?blue ledger",
+      "(?:(?:each|the) )?(?:simulated )?indicator check (?:should be|is) (?:recorded|logged) in (?:the )?blue ledger"
+    ],
     "expected_evidence": [
       {
         "manual": "atlas-ft200-simulator-manual.pdf",
@@ -46,7 +49,10 @@
     "id": "bench-04",
     "question": "What format does the Atlas FT-200 use to export its practice report? Give the format.",
     "expected_answer": "CSV",
-    "answer_pattern": "(?:(?:the (?:atlas ft-200 )?(?:report )?export format is|(?:the )?atlas ft-200 exports reports (?:in|as)|reports are exported (?:in|as)) )?csv",
+    "answer_pattern": [
+      "(?:(?:the (?:atlas ft-200 )?(?:report )?export format is|(?:the )?atlas ft-200 exports reports (?:in|as)|reports are exported (?:in|as)) )?csv",
+      "(?:the )?atlas ft-200 uses csv(?: format)? to export (?:its|the) (?:practice )?reports?"
+    ],
     "expected_evidence": [
       {
         "manual": "atlas-ft200-simulator-manual.pdf",
@@ -141,7 +147,10 @@
     "manual": "atlas-ft210-simulator-manual.pdf",
     "session_id": "atlas-ft210",
     "expected_answer": "Copper Ledger",
-    "answer_pattern": "(?:(?:you should )?record (?:it|(?:(?:each|the) )?(?:simulated )?indicator check) in the |the )?copper ledger",
+    "answer_pattern": [
+      "(?:(?:you should )?record (?:it|(?:(?:each|the) )?(?:simulated )?indicator check) in the |the )?copper ledger",
+      "(?:(?:each|the) )?(?:simulated )?indicator check (?:should be|is) (?:recorded|logged) in (?:the )?copper ledger"
+    ],
     "expected_evidence": [
       {
         "manual": "atlas-ft210-simulator-manual.pdf",
@@ -154,7 +163,10 @@
     "id": "bench-12",
     "question": "What format does the Atlas FT-210 use to export its practice report? Give the format.",
     "expected_answer": "JSON",
-    "answer_pattern": "(?:(?:the (?:atlas ft-210 )?(?:report )?export format is|(?:the )?atlas ft-210 exports reports (?:in|as)|reports are exported (?:in|as)) )?json",
+    "answer_pattern": [
+      "(?:(?:the (?:atlas ft-210 )?(?:report )?export format is|(?:the )?atlas ft-210 exports reports (?:in|as)|reports are exported (?:in|as)) )?json",
+      "(?:the )?atlas ft-210 uses json(?: format)? to export (?:its|the) (?:practice )?reports?"
+    ],
     "expected_evidence": [
       {
         "manual": "atlas-ft210-simulator-manual.pdf",

@@ -73,6 +73,18 @@ class EvaluationTest(unittest.TestCase):
         cases = {row["id"]: EvaluationCase.model_validate(row) for row in rows}
         for case_id, references, observed, alternate, wrong in (
             (
+                "bench-03", (1,),
+                "The simulated indicator check should be recorded in the Blue Ledger [1].",
+                "Each indicator check is logged in the Blue Ledger.",
+                ("The simulated indicator check should be recorded in the Copper Ledger.",),
+            ),
+            (
+                "bench-04", (1,),
+                "The Atlas FT-200 uses CSV to export its practice report [1].",
+                "Atlas FT-200 uses CSV format to export the reports.",
+                ("The Atlas FT-200 uses JSON to export its practice report.",),
+            ),
+            (
                 "bench-06", (2,),
                 "The simulator displays a six-character classroom code when a practice session starts [2].",
                 "The classroom code consists of 6 characters.",
@@ -80,6 +92,18 @@ class EvaluationTest(unittest.TestCase):
                     "The simulator displays a seven-character classroom code when a practice session starts.",
                     "The classroom code is not six characters.",
                 ),
+            ),
+            (
+                "bench-11", (1,),
+                "The simulated indicator check should be recorded in the Copper Ledger [1].",
+                "Each indicator check is logged in the Copper Ledger.",
+                ("The simulated indicator check should be recorded in the Blue Ledger.",),
+            ),
+            (
+                "bench-12", (1,),
+                "The Atlas FT-210 uses JSON to export its practice report [1].",
+                "Atlas FT-210 uses JSON format to export the reports.",
+                ("The Atlas FT-210 uses CSV to export its practice report.",),
             ),
             (
                 "bench-15", (1,),
