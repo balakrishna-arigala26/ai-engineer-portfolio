@@ -162,23 +162,33 @@ The app answered both with “I cannot find this in the uploaded manuals.”
 
 Run the UI-to-API integration test with `uv run python -m unittest discover -s tests -v`. It uses Streamlit's app testing API, a loopback FastAPI server, a temporary Chroma database, synthetic PDFs, and deterministic substitutes for Gemini. It checks that a text chunk reaches the client before generation finishes, plus manual selection, follow-up retrieval, page labels, abstention, and interrupted streams.
 
-To evaluate with Gemini, upload manuals and prepare a JSON array of labeled questions. Omit `manual` to search all manuals. Reuse a `session_id` for turns belonging to the same conversation.
+## Multi-page benchmark
 
-```json
-[
-  {
-    "question": "How often is the air filter inspected?",
-    "manual": "demo.pdf",
-    "expected_page": "M-10",
-    "session_id": "demo-1"
-  },
-  {
-    "question": "What is its warranty period?",
-    "manual": "demo.pdf",
-    "expect_abstention": true,
-    "session_id": "demo-1"
-  }
-]
+The [24 labeled questions](eval/benchmark_cases.json) use three original, fictional four-page classroom-simulator manuals. These benchmark fixtures can be shared and contain no vendor documents or clinical instructions.
+
+- [Atlas FT-200](eval/benchmark_manuals/atlas-ft200-simulator-manual.pdf)
+- [Atlas FT-210](eval/benchmark_manuals/atlas-ft210-simulator-manual.pdf)
+- [Orion QC-40](eval/benchmark_manuals/orion-qc40-simulator-manual.pdf)
+
+The dataset includes 20 answerable questions and four deliberately unsupported questions. It tests manual scoping, similar Atlas model names, overlapping printed page labels and message codes, follow-ups in the same chat, all-manual search, and one answer that needs two cited pages.
+
+From this project folder, run the suite with a configured Gemini key. This indexes the fixtures in a temporary database and sends their text and the benchmark questions to the configured Gemini models.
+
+```bash
+uv run --locked python -m eval.evaluate_rag eval/benchmark_cases.json \
+  --manuals-dir eval/benchmark_manuals --output eval/results.json
 ```
 
-Run `uv run python -m eval.evaluate_rag path/to/cases.json`. The report contains each result, response time, and the passages used to generate the answer. The existing Ragas CSV and screenshots are historical results from the earlier API version.
+The evaluator reports separate scores and stores the response, retrieved passages, and elapsed time for each turn.
+
+| Metric | What passes |
+| --- | --- |
+| Answer correctness | The entire answer, after removing reference markers and normalizing formatting, matches the expected short answer or its optional regular expression. Review unmatched paraphrases in the report. |
+| Citation support | The passages actually cited in the answer collectively contain every labeled evidence quote on the expected manual and page. Each cited reference must resolve to one of those quotes. |
+| Abstention correctness | An unsupported question receives the standard abstention response. These cases have their own denominator. |
+
+The citation score measures coverage of the labeled evidence. A wrong answer can cite the right evidence and still fail the overall case. The scorer does not judge whether arbitrary additional claims follow from a passage.
+
+To author new cases, use `expected_answer`, an optional `answer_pattern` for normalized answer variants, and `expected_evidence` entries with `manual`, `page`, and `quote`. Omit the top-level `manual` to search all indexed manuals. Reuse a `session_id` and the same manual scope on consecutive turns to test a follow-up. For an unsupported question, set `expect_abstention` to `true`.
+
+You can omit `--manuals-dir` to use an existing index. Older datasets with `expected_page` and `expected_manual` (or `manual`) still run and report a legacy page match. The existing Ragas CSV and screenshots are historical results from an earlier API version.
