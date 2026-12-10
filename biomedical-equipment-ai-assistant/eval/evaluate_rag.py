@@ -43,7 +43,7 @@ class EvaluationCase(BaseModel):
     manual: str | None = None
     session_id: str | None = None
     expected_answer: str | None = None
-    answer_pattern: str | None = None
+    answer_pattern: str | list[str] | None = None
     expected_evidence: list[Evidence] = Field(default_factory=list)
     expect_abstention: bool = False
     expected_manual: str | None = None
@@ -60,15 +60,27 @@ class EvaluationCase(BaseModel):
             raise ValueError("Use either an expected answer or an expected abstention.")
         if any(not normalize(evidence.quote) for evidence in self.expected_evidence):
             raise ValueError("Evidence quotes cannot be empty.")
-        if self.answer_pattern is not None:
+        for pattern in self.answer_patterns():
             try:
-                re.compile(self.answer_pattern)
+                re.compile(pattern)
             except re.error as error:
                 raise ValueError(f"Invalid answer pattern: {error}") from error
         if not (self.expect_abstention or self.expected_answer is not None
                 or (self.expected_page and (self.expected_manual or self.manual))):
             raise ValueError("Provide an expected answer and evidence, an abstention, or legacy page labels.")
         return self
+
+    def answer_patterns(self) -> list[str]:
+        if isinstance(self.answer_pattern, str):
+            return [self.answer_pattern]
+        return self.answer_pattern or []
+
+    def matches_answer(self, text: str) -> bool:
+        answer = normalize_answer(text)
+        return self.expected_answer is not None and (
+            answer == normalize_answer(self.expected_answer)
+            or any(re.fullmatch(pattern, answer) is not None for pattern in self.answer_patterns())
+        )
 
     def manuals(self) -> set[str]:
         return {name for name in (self.manual, self.expected_manual) if name} | {
@@ -84,10 +96,7 @@ def score_response(case: EvaluationCase, response: ChatResponse) -> dict[str, bo
         references = {int(number) for number in REFERENCE.findall(response.answer)}
         cited = {source.reference: source for source in response.sources if source.reference in references}
         if case.expected_answer is not None:
-            answer = normalize_answer(response.answer)
-            scores["answer_correct"] = answer == normalize_answer(case.expected_answer) or (
-                case.answer_pattern is not None and re.fullmatch(case.answer_pattern, answer) is not None
-            )
+            scores["answer_correct"] = case.matches_answer(response.answer)
             matches = {
                 (index, reference)
                 for index, evidence in enumerate(case.expected_evidence)
