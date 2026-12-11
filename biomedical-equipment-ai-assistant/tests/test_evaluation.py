@@ -68,6 +68,98 @@ class EvaluationTest(unittest.TestCase):
         self.assertTrue(self.score(answer, self.source)["passed"])
         self.assertFalse(self.score(f"Incorrect: {answer}", self.source)["answer_correct"])
 
+    def test_live_paraphrases_accept_correct_facts_and_reject_conflicting_facts(self):
+        rows = json.loads((EVAL_DIR / "benchmark_cases.json").read_text(encoding="utf-8"))
+        cases = {row["id"]: EvaluationCase.model_validate(row) for row in rows}
+        for case_id, references, observed, alternate, wrong in (
+            (
+                "bench-03", (1,),
+                "The simulated indicator check should be recorded in the Blue Ledger [1].",
+                "Each indicator check is logged in the Blue Ledger.",
+                ("The simulated indicator check should be recorded in the Copper Ledger.",),
+            ),
+            (
+                "bench-04", (1,),
+                "The Atlas FT-200 uses CSV to export its practice report [1].",
+                "Atlas FT-200 uses the CSV format to export the reports.",
+                ("The Atlas FT-200 uses JSON to export its practice report.",),
+            ),
+            (
+                "bench-06", (2,),
+                "The simulator displays a six-character classroom code when a practice session starts [2].",
+                "The classroom code consists of 6 characters.",
+                (
+                    "The simulator displays a seven-character classroom code when a practice session starts.",
+                    "The classroom code is not six characters.",
+                ),
+            ),
+            (
+                "bench-11", (1,),
+                "The simulated indicator check should be recorded in the Copper Ledger [1].",
+                "Each indicator check is logged in the Copper Ledger.",
+                ("The simulated indicator check should be recorded in the Blue Ledger.",),
+            ),
+            (
+                "bench-12", (1,),
+                "The Atlas FT-210 uses JSON to export its practice report [1].",
+                "The Atlas FT-210 uses the JSON format to export its practice report.",
+                ("The Atlas FT-210 uses CSV to export its practice report.",),
+            ),
+            (
+                "bench-15", (1,),
+                "Besides the practice group, the exported report includes the exercise difficulty [1].",
+                "The other report field is exercise difficulty.",
+                (
+                    "Besides the practice group, the exported report includes the scenario label.",
+                    "The exported report excludes exercise difficulty.",
+                ),
+            ),
+            (
+                "bench-19", (1,),
+                "Each simulated ready-check should be recorded in the Green Register [1].",
+                "Log each simulated ready check in the Green Register.",
+                (
+                    "Each simulated ready-check should be recorded in the Copper Ledger.",
+                    "Each simulated ready-check should not be recorded in the Green Register.",
+                ),
+            ),
+            (
+                "bench-20", (2,),
+                "Instructor review begins after the scenario moves to the Archive tab [2].",
+                "The scenario enters the Archive tab before instructor review starts.",
+                (
+                    "Instructor review begins after the scenario moves to the Review tab.",
+                    "Instructor review begins before the scenario moves to the Archive tab.",
+                ),
+            ),
+            (
+                "bench-22", (2, 1),
+                "The Orion QC-40 default training profile is Meadow [2], and the report export format is TSV [1].",
+                "The Orion QC-40 uses Meadow as its default training profile and exports reports as TSV.",
+                (
+                    "The Orion QC-40 default training profile is Meadow and the report export format is CSV.",
+                    "The Orion QC-40 default training profile is Harbor and the report export format is TSV.",
+                    "The Orion QC-40 default training profile is TSV and the report export format is Meadow.",
+                ),
+            ),
+        ):
+            self.case = cases[case_id]
+            sources = [
+                SourcePassage(reference=reference, manual=evidence.manual,
+                              page_label=evidence.page, excerpt=evidence.quote)
+                for reference, evidence in zip(references, self.case.expected_evidence, strict=True)
+            ]
+            citations = " ".join(f"[{reference}]" for reference in references)
+            for answer in (observed, f"{alternate} {citations}"):
+                with self.subTest(case=case_id, answer=answer):
+                    self.assertTrue(self.score(answer, *sources)["passed"])
+            for answer in (*wrong, f"{alternate} Actually, the manual is wrong."):
+                with self.subTest(case=case_id, answer=answer):
+                    scores = self.score(f"{answer} {citations}", *sources)
+                    self.assertFalse(scores["answer_correct"])
+                    self.assertTrue(scores["citation_support"])
+                    self.assertFalse(scores["passed"])
+
     def test_abstention_and_legacy_page_cases_use_separate_metrics(self):
         self.case = EvaluationCase(question="What is the warranty?", expect_abstention=True)
         scores = self.score(NO_ANSWER, self.source)

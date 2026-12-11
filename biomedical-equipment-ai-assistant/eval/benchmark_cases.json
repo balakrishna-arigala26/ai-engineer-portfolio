@@ -33,7 +33,10 @@
     "manual": "atlas-ft200-simulator-manual.pdf",
     "session_id": "atlas-ft200",
     "expected_answer": "Blue Ledger",
-    "answer_pattern": "(?:(?:you should )?record (?:it|(?:(?:each|the) )?(?:simulated )?indicator check) in the |the )?blue ledger",
+    "answer_pattern": [
+      "(?:(?:you should )?record (?:it|(?:(?:each|the) )?(?:simulated )?indicator check) in the |the )?blue ledger",
+      "(?:(?:each|the) )?(?:simulated )?indicator check (?:should be|is) (?:recorded|logged) in (?:the )?blue ledger"
+    ],
     "expected_evidence": [
       {
         "manual": "atlas-ft200-simulator-manual.pdf",
@@ -46,7 +49,10 @@
     "id": "bench-04",
     "question": "What format does the Atlas FT-200 use to export its practice report? Give the format.",
     "expected_answer": "CSV",
-    "answer_pattern": "(?:(?:the (?:atlas ft-200 )?(?:report )?export format is|(?:the )?atlas ft-200 exports reports (?:in|as)|reports are exported (?:in|as)) )?csv",
+    "answer_pattern": [
+      "(?:(?:the (?:atlas ft-200 )?(?:report )?export format is|(?:the )?atlas ft-200 exports reports (?:in|as)|reports are exported (?:in|as)) )?csv",
+      "(?:the )?atlas ft-200 uses (?:the )?csv(?: format)? to export (?:its|the) (?:practice )?reports?"
+    ],
     "expected_evidence": [
       {
         "manual": "atlas-ft200-simulator-manual.pdf",
@@ -74,7 +80,11 @@
     "question": "How many characters are in the classroom code?",
     "manual": "atlas-ft200-simulator-manual.pdf",
     "expected_answer": "6 characters",
-    "answer_pattern": "(?:(?:the )?classroom code (?:is |has ))?(?:6|six)(?:(?:-| )characters?(?: long)?)?",
+    "answer_pattern": [
+      "(?:(?:the )?classroom code (?:is |has ))?(?:6|six)(?:(?:-| )characters?(?: long)?)?",
+      "(?:the (?:atlas ft-200 )?simulator displays )?a (?:6|six)[- ]character classroom code(?: (?:when|as) (?:a|the) practice session starts)?",
+      "(?:the )?classroom code (?:consists of|contains) (?:6|six) characters"
+    ],
     "expected_evidence": [
       {
         "manual": "atlas-ft200-simulator-manual.pdf",
@@ -137,7 +147,10 @@
     "manual": "atlas-ft210-simulator-manual.pdf",
     "session_id": "atlas-ft210",
     "expected_answer": "Copper Ledger",
-    "answer_pattern": "(?:(?:you should )?record (?:it|(?:(?:each|the) )?(?:simulated )?indicator check) in the |the )?copper ledger",
+    "answer_pattern": [
+      "(?:(?:you should )?record (?:it|(?:(?:each|the) )?(?:simulated )?indicator check) in the |the )?copper ledger",
+      "(?:(?:each|the) )?(?:simulated )?indicator check (?:should be|is) (?:recorded|logged) in (?:the )?copper ledger"
+    ],
     "expected_evidence": [
       {
         "manual": "atlas-ft210-simulator-manual.pdf",
@@ -150,7 +163,10 @@
     "id": "bench-12",
     "question": "What format does the Atlas FT-210 use to export its practice report? Give the format.",
     "expected_answer": "JSON",
-    "answer_pattern": "(?:(?:the (?:atlas ft-210 )?(?:report )?export format is|(?:the )?atlas ft-210 exports reports (?:in|as)|reports are exported (?:in|as)) )?json",
+    "answer_pattern": [
+      "(?:(?:the (?:atlas ft-210 )?(?:report )?export format is|(?:the )?atlas ft-210 exports reports (?:in|as)|reports are exported (?:in|as)) )?json",
+      "(?:the )?atlas ft-210 uses (?:the )?json(?: format)? to export (?:its|the) (?:practice )?reports?"
+    ],
     "expected_evidence": [
       {
         "manual": "atlas-ft210-simulator-manual.pdf",
@@ -192,7 +208,11 @@
     "question": "Besides the practice group, which field is in the exported report?",
     "manual": "atlas-ft210-simulator-manual.pdf",
     "expected_answer": "Exercise difficulty",
-    "answer_pattern": "(?:(?:the )?(?:exported report|report export) (?:also )?includes )?(?:the )?exercise difficulty",
+    "answer_pattern": [
+      "(?:(?:the )?(?:exported report|report export) (?:also )?includes )?(?:the )?exercise difficulty",
+      "(?:(?:besides|in addition to) the practice group, )?(?:the )?(?:exported report|report export) (?:also )?includes (?:the )?exercise difficulty(?: (?:besides|in addition to|along with) the practice group)?",
+      "(?:the )?(?:other|additional) (?:report )?field is (?:the )?exercise difficulty"
+    ],
     "expected_evidence": [
       {
         "manual": "atlas-ft210-simulator-manual.pdf",
@@ -241,7 +261,11 @@
     "manual": "orion-qc40-simulator-manual.pdf",
     "session_id": "orion-qc40",
     "expected_answer": "Green Register",
-    "answer_pattern": "(?:(?:you should )?record (?:it|(?:(?:each|the) )?(?:simulated )?ready-check) in the |the )?green register",
+    "answer_pattern": [
+      "(?:(?:you should )?record (?:it|(?:(?:each|the) )?(?:simulated )?ready-check) in the |the )?green register",
+      "(?:(?:each|the) )?(?:simulated )?ready[- ]check (?:should be|is) (?:recorded|logged) in (?:the )?green register",
+      "(?:you should )?(?:record|log) (?:it|(?:(?:each|the) )?(?:simulated )?ready[- ]check) in (?:the )?green register"
+    ],
     "expected_evidence": [
       {
         "manual": "orion-qc40-simulator-manual.pdf",
@@ -255,7 +279,11 @@
     "question": "Which tab receives the scenario before instructor review?",
     "manual": "orion-qc40-simulator-manual.pdf",
     "expected_answer": "Archive tab",
-    "answer_pattern": "(?:(?:the )?scenario moves to )?(?:the )?archive(?: tab)?",
+    "answer_pattern": [
+      "(?:(?:the )?scenario moves to )?(?:the )?archive(?: tab)?",
+      "instructor review (?:begins|starts) after (?:the )?scenario (?:moves to|is moved to|enters) (?:the )?archive(?: tab)?",
+      "(?:(?:the )?scenario (?:moves to|is moved to|enters) )?(?:the )?archive(?: tab)? before instructor review(?: (?:begins|starts))?"
+    ],
     "expected_evidence": [
       {
         "manual": "orion-qc40-simulator-manual.pdf",
@@ -283,7 +311,11 @@
     "question": "Give the Orion QC-40 default profile and report export format in that order.",
     "manual": "orion-qc40-simulator-manual.pdf",
     "expected_answer": "Meadow, TSV",
-    "answer_pattern": "(?:(?:default (?:training )?profile|profile):? )?meadow(?:[,;.]| and|[-–—])? (?:(?:report )?export format:? )?tsv",
+    "answer_pattern": [
+      "(?:(?:default (?:training )?profile|profile):? )?meadow(?:[,;.]| and|[-–—])? (?:(?:report )?export format:? )?tsv",
+      "(?:1\\. )?(?:the )?(?:orion qc-40 )?default (?:training )?profile(?: for (?:the )?orion qc-40)?(?::| is) meadow(?:[,;.]| and)? (?:and |2\\. )?(?:the |its )?(?:report )?export format(?::| is) tsv",
+      "(?:the )?(?:orion qc-40 )?(?:uses meadow as (?:its|the) default (?:training )?profile|(?:has|defaults to) (?:the )?meadow (?:training )?profile)(?:,)? and exports (?:its )?(?:practice )?reports? (?:in|as) tsv(?: format)?"
+    ],
     "expected_evidence": [
       {
         "manual": "orion-qc40-simulator-manual.pdf",

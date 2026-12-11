@@ -183,12 +183,12 @@ The evaluator reports separate scores and stores the response, retrieved passage
 
 | Metric | What passes |
 | --- | --- |
-| Answer correctness | The entire answer, after removing reference markers and normalizing formatting, matches the expected short answer or its optional regular expression. Review unmatched paraphrases in the report. |
+| Answer correctness | The entire answer, after removing reference markers and normalizing formatting, matches the expected short answer or a labeled whole-answer expression. Review unmatched paraphrases in the report. |
 | Citation support | The passages actually cited in the answer collectively contain every labeled evidence quote on the expected manual and page. Each cited reference must resolve to one of those quotes. |
 | Abstention correctness | An unsupported question receives the standard abstention response. These cases have their own denominator. |
 
 The citation score measures coverage of the labeled evidence. A wrong answer can cite the right evidence and still fail the overall case. The scorer does not judge whether arbitrary additional claims follow from a passage.
 
-To author new cases, use `expected_answer`, an optional `answer_pattern` for normalized answer variants, and `expected_evidence` entries with `manual`, `page`, and `quote`. Omit the top-level `manual` to search all indexed manuals. Reuse a `session_id` and the same manual scope on consecutive turns to test a follow-up. For an unsupported question, set `expect_abstention` to `true`.
+To author new cases, use `expected_answer`, an optional `answer_pattern` string or list of regular expressions for normalized answer variants, and `expected_evidence` entries with `manual`, `page`, and `quote`. Omit the top-level `manual` to search all indexed manuals. Reuse a `session_id` and the same manual scope on consecutive turns to test a follow-up. For an unsupported question, set `expect_abstention` to `true`.
 
 You can omit `--manuals-dir` to use an existing index. Older datasets with `expected_page` and `expected_manual` (or `manual`) still run and report a legacy page match. The existing Ragas CSV and screenshots are historical results from an earlier API version.
