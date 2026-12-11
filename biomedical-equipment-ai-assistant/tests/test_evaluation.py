@@ -62,6 +62,13 @@ class EvaluationTest(unittest.TestCase):
         first = self.source.model_copy(update={"excerpt": EVIDENCE.replace("due every", "due\nevery")})
         self.assertFalse(self.score("Every 12 practice sessions, CSV [1].", first)["citation_support"])
         self.assertTrue(self.score("Every 12 practice sessions [1], CSV [2].", first, followup)["passed"])
+        self.assertTrue(self.score("Every 12 practice sessions, CSV [1, 2].", first, followup)["passed"])
+        self.assertTrue(self.score("Every 12 practice sessions, CSV [ 2 , 1, 2 ].", first, followup)["passed"])
+        invalid_group = self.score("Every 12 practice sessions, CSV [1, 2, 99].", first, followup)
+        self.assertTrue(invalid_group["answer_correct"])
+        self.assertFalse(invalid_group["citation_support"])
+        malformed_group = self.score("Every 12 practice sessions, CSV [1, 2] [2, x].", first, followup)
+        self.assertFalse(malformed_group["citation_support"])
 
     def test_answer_pattern_matches_the_whole_answer(self):
         answer = "The simulated indicator check is due **every 12 practice sessions** [1]."
@@ -173,6 +180,7 @@ class EvaluationTest(unittest.TestCase):
         self.assertTrue(scores["citation_page_correct"])
         self.assertIsNone(scores["answer_correct"])
         self.assertIsNone(scores["citation_support"])
+        self.assertFalse(self.score("Every 12 practice sessions [1, 99].", self.source)["citation_page_correct"])
 
     def test_benchmark_labels_match_indexed_pdf_passages(self):
         rows = json.loads((EVAL_DIR / "benchmark_cases.json").read_text(encoding="utf-8"))

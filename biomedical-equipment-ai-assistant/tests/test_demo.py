@@ -56,12 +56,12 @@ class DemoTest(unittest.TestCase):
         self.enterContext(patch.object(demo, "_requests", deque()))
         self.enterContext(patch.object(demo, "_uploads", deque()))
         db = self.enterContext(tempfile.TemporaryDirectory())
-        engine = BiomedicalAIEngine(
+        self.engine = BiomedicalAIEngine(
             embeddings=DeterministicFakeEmbedding(size=16),
             llm=RunnableLambda(model_response),
             db_dir=db,
         )
-        self.enterContext(patch("app.main._build_engine", return_value=engine))
+        self.enterContext(patch("app.main._build_engine", return_value=self.engine))
         self.client = self.enterContext(TestClient(app))
 
     def test_startup_seeds_manuals_and_isolates_chat_sessions(self):
@@ -89,6 +89,36 @@ class DemoTest(unittest.TestCase):
                 source, = follow_up["sources"]
                 self.assertEqual((source["manual"], source["page_label"], source["pdf_page"]), (manual, page, 1))
                 self.assertIn(log, source["excerpt"])
+
+    def test_grouped_citations_must_all_resolve_before_the_answer_is_final(self):
+        for citations, valid in (
+            ("[1, 2]", True),
+            ("[1][2]", True),
+            ("[1, 2] [2D]", True),
+            ("[1, 99]", False),
+            ("[1] [2, 99]", False),
+            ("[1] [2, x]", False),
+            ("[1] [x, 2]", False),
+            ("[1] [2,]", False),
+            ("[1] [2,", False),
+            ("[1] [[2]]", False),
+            ("[1, 0]", False),
+            ("[1, -2]", False),
+        ):
+            with self.subTest(citations=citations):
+                draft = f"The manuals give different inspection intervals {citations}."
+                with patch.object(self.engine, "llm", RunnableLambda(lambda _: draft)):
+                    response = self.client.post(
+                        "/ask-stream",
+                        headers={"Accept": "application/x-ndjson"},
+                        json={"question": "Compare the inspection intervals.", "session_id": str(uuid4())},
+                    )
+                self.assertEqual(response.status_code, 200)
+                events = [json.loads(line) for line in response.iter_lines()]
+                self.assertEqual(events[-1]["type"], "final")
+                final = events[-1]["response"]
+                self.assertEqual({source["reference"] for source in final["sources"]}, {1, 2})
+                self.assertEqual(final["answer"], draft if valid else NO_ANSWER)
 
     def test_uploads_require_an_admin_token(self):
         pdf = (demo.SAMPLE_MANUALS / ATLAS).read_bytes()
