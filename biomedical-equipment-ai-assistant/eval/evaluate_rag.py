@@ -12,11 +12,10 @@ from typing import Self
 
 from pydantic import BaseModel, Field, model_validator
 
+from app.citations import CITATION, citation_references
 from app.engine import NO_ANSWER, BiomedicalAIEngine
 from app.models import ChatResponse, SourcePassage
 from app.utils import process_pdf
-
-REFERENCE = re.compile(r"\[(\d{1,4})\]")
 
 
 def normalize(text: str) -> str:
@@ -24,7 +23,7 @@ def normalize(text: str) -> str:
 
 
 def normalize_answer(text: str) -> str:
-    text = REFERENCE.sub("", text).replace("*", "").replace("`", "")
+    text = CITATION.sub("", text).replace("*", "").replace("`", "")
     return re.sub(r" +([,.!?;:])", r"\1", normalize(text)).rstrip(" .!?")
 
 
@@ -93,8 +92,8 @@ def score_response(case: EvaluationCase, response: ChatResponse) -> dict[str, bo
     if case.expect_abstention:
         scores["abstention_correct"] = response.answer.strip() == NO_ANSWER
     else:
-        references = {int(number) for number in REFERENCE.findall(response.answer)}
-        cited = {source.reference: source for source in response.sources if source.reference in references}
+        references = citation_references(response.answer)
+        cited = {source.reference: source for source in response.sources if source.reference in (references or ())}
         if case.expected_answer is not None:
             scores["answer_correct"] = case.matches_answer(response.answer)
             matches = {
@@ -110,7 +109,8 @@ def score_response(case: EvaluationCase, response: ChatResponse) -> dict[str, bo
         else:
             manual = case.expected_manual or case.manual
             scores["citation_page_correct"] = (
-                all(source.manual == manual for source in cited.values())
+                cited.keys() == references
+                and all(source.manual == manual for source in cited.values())
                 and any(source.page_label == case.expected_page for source in cited.values())
             )
     return {**scores, "passed": all(value for value in scores.values() if value is not None)}

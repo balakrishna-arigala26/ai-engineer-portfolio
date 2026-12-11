@@ -17,6 +17,7 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
 
+from app.citations import citation_references
 from app.models import ChatResponse, SourcePassage
 from app.session_manuals import PREFIX, SessionManuals
 
@@ -187,7 +188,7 @@ class BiomedicalAIEngine:
                             chunks.append(chunk)
                             yield chunk
                 generated = "".join(chunks).strip()
-                references = {int(number) for number in re.findall(r"\[(\d{1,4})\]", generated)}
+                references = citation_references(generated)
                 if references and references <= {source.reference for source in sources}:
                     answer = generated
                 if session_manual:
