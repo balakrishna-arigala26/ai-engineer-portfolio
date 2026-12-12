@@ -1,0 +1,62 @@
+[
+  {
+    "case_id": "bench-01",
+    "correct": "For the FT-200, Harbor is the preset training profile. [1]",
+    "incorrect": "For the FT-200, Summit is the preset training profile. [1]"
+  },
+  {
+    "case_id": "bench-02",
+    "correct": "Every 12 practice sessions.",
+    "incorrect": "Every 12 practice days. [1]"
+  },
+  {
+    "case_id": "bench-03",
+    "correct": "Use the Blue Ledger to log the check. [1]",
+    "incorrect": "Use the Copper Ledger to log the check. [1]"
+  },
+  {
+    "case_id": "bench-04",
+    "correct": "The export format is **CSV**. [1]",
+    "incorrect": "The export format is JSON. [1]"
+  },
+  {
+    "case_id": "bench-05",
+    "correct": "D-14 is the code for a paused practice export queue. [1]",
+    "incorrect": "D-14 means the practice export queue is full. [1]"
+  },
+  {
+    "case_id": "bench-06",
+    "correct": "The classroom code is six characters long.",
+    "incorrect": "The classroom code is usually six characters long but can be seven."
+  },
+  {
+    "case_id": "bench-10",
+    "correct": "The indicator check is due every 18 practice sessions. [1]",
+    "incorrect": "The indicator check is due every 18 practice sessions, except every third session when it is due sooner. [1]"
+  },
+  {
+    "case_id": "bench-14",
+    "correct": "Once the classroom code is accepted, the practice session starts in Guided mode. [1]",
+    "incorrect": "The practice session starts in Guided mode before the classroom code is accepted. [1]"
+  },
+  {
+    "case_id": "bench-15",
+    "correct": "Exercise difficulty is the other field in the export. [1]",
+    "incorrect": "The other field is exercise difficulty, which replaces the practice group in the export. [1]"
+  },
+  {
+    "case_id": "bench-17",
+    "correct": "Meadow is the default profile for Orion QC-40. [1]",
+    "incorrect": "Meadow is available, but the default is Summit. [1]"
+  },
+  {
+    "case_id": "bench-20",
+    "correct": "The scenario enters the Archive tab before the instructor starts reviewing it. [1]",
+    "incorrect": "The scenario enters the Archive tab after the instructor starts reviewing it. [1]"
+  },
+  {
+    "case_id": "bench-22",
+    "correct": "The Orion QC-40 defaults to Meadow and exports its practice reports as TSV [1, 2].",
+    "incorrect": "The Orion QC-40 defaults to Meadow and exports reports as TSV, but its actual export format is JSON [1, 2]."
+  }
+]
