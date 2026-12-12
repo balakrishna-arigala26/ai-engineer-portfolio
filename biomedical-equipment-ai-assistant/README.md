@@ -192,3 +192,13 @@ The citation score measures coverage of the labeled evidence. A wrong answer can
 To author new cases, use `expected_answer`, an optional `answer_pattern` string or list of regular expressions for normalized answer variants, and `expected_evidence` entries with `manual`, `page`, and `quote`. Omit the top-level `manual` to search all indexed manuals. Reuse a `session_id` and the same manual scope on consecutive turns to test a follow-up. For an unsupported question, set `expect_abstention` to `true`.
 
 You can omit `--manuals-dir` to use an existing index. Older datasets with `expected_page` and `expected_manual` (or `manual`) still run and report a legacy page match. The existing Ragas CSV and screenshots are historical results from an earlier API version.
+
+### Answer scorer validation
+
+The [separate validation set](eval/answer_scorer_validation.json) pairs a valid answer with a plausible wrong answer for 12 existing benchmark questions. The wrong answers include model swaps, changed units, unsupported conditions, and contradictions within otherwise correct replies. The examples are kept separate from the accepted answer patterns so they can expose gaps in those patterns.
+
+Run the answer-only audit from this project folder. It uses the existing scorer locally and reports correct answers accepted, wrong answers rejected, and the case IDs for any errors. The test suite guards against false accepts on these examples.
+
+```bash
+uv run --locked python -m eval.evaluate_answer_scorer
+```

@@ -5,6 +5,7 @@ from pathlib import Path
 from app.engine import NO_ANSWER
 from app.models import ChatResponse, SourcePassage
 from app.utils import process_pdf
+from eval.evaluate_answer_scorer import evaluate_answer_scorer
 from eval.evaluate_rag import EvaluationCase, score_response
 
 EVAL_DIR = Path(__file__).resolve().parents[1] / "eval"
@@ -181,6 +182,11 @@ class EvaluationTest(unittest.TestCase):
         self.assertIsNone(scores["answer_correct"])
         self.assertIsNone(scores["citation_support"])
         self.assertFalse(self.score("Every 12 practice sessions [1, 99].", self.source)["citation_page_correct"])
+
+    def test_answer_scorer_rejects_wrong_answers_in_the_validation_set(self):
+        for case_id, _, incorrect_accepted in evaluate_answer_scorer():
+            with self.subTest(case=case_id):
+                self.assertFalse(incorrect_accepted)
 
     def test_benchmark_labels_match_indexed_pdf_passages(self):
         rows = json.loads((EVAL_DIR / "benchmark_cases.json").read_text(encoding="utf-8"))
