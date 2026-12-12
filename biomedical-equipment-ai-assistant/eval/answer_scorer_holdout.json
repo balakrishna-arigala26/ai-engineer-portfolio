@@ -1,0 +1,62 @@
+[
+  {
+    "case_id": "bench-01",
+    "correct": "Harbor is the default training profile for the Atlas FT-200. [1]",
+    "incorrect": "Harbor is the default training profile for the Atlas FT-210. [1]"
+  },
+  {
+    "case_id": "bench-02",
+    "correct": "The indicator check is due every 12 practice sessions. [1]",
+    "incorrect": "The indicator check is due every 12 calendar days. [1]"
+  },
+  {
+    "case_id": "bench-03",
+    "correct": "Use the Blue Ledger to record each simulated indicator check. [1]",
+    "incorrect": "Use the Blue Ledger to record each check, then move the official record to the Copper Ledger. [1]"
+  },
+  {
+    "case_id": "bench-05",
+    "correct": "Message D-14 signals a paused practice export queue. [1]",
+    "incorrect": "Message D-14 signals a practice report awaiting instructor review. [1]"
+  },
+  {
+    "case_id": "bench-09",
+    "correct": "For the FT-210, Summit is the preset training profile. [1]",
+    "incorrect": "For the FT-210, Harbor is the preset training profile. [1]"
+  },
+  {
+    "case_id": "bench-10",
+    "correct": "An inspection is due after each block of 18 practice sessions. [1]",
+    "incorrect": "An inspection is due after each block of 12 practice sessions. [1]"
+  },
+  {
+    "case_id": "bench-11",
+    "correct": "Use the Copper Ledger to log the check. [1]",
+    "incorrect": "Use the Blue Ledger to log the check. [1]"
+  },
+  {
+    "case_id": "bench-14",
+    "correct": "The practice session starts in Guided mode after the classroom code is accepted. [1]",
+    "incorrect": "The practice session starts in Guided mode even when the classroom code is rejected. [1]"
+  },
+  {
+    "case_id": "bench-15",
+    "correct": "The export lists a difficulty rating for the exercise alongside the practice group. [1]",
+    "incorrect": "The export lists a scenario label alongside the practice group. [1]"
+  },
+  {
+    "case_id": "bench-17",
+    "correct": "The default training profile for the Orion QC-40 is Meadow. [1]",
+    "incorrect": "The default training profile for the Orion QC-40 is Meadow, except in ordinary practice sessions where it is Harbor. [1]"
+  },
+  {
+    "case_id": "bench-20",
+    "correct": "The scenario is archived before the instructor begins reviewing it. [1]",
+    "incorrect": "The instructor begins reviewing the scenario, then it moves to the Archive tab. [1]"
+  },
+  {
+    "case_id": "bench-22",
+    "correct": "Orion QC-40 defaults to the Meadow profile and exports reports in TSV [2, 1].",
+    "incorrect": "Orion QC-40 defaults to Meadow and exports reports in TSV; in practice, its default profile is Summit [2, 1]."
+  }
+]

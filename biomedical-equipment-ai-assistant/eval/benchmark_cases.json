@@ -3,7 +3,11 @@
     "id": "bench-01",
     "question": "What is the Atlas FT-200 default training profile? Give the profile name.",
     "expected_answer": "Harbor",
-    "answer_pattern": "(?:(?:the (?:atlas ft-200 )?default training profile|the default profile) is )?harbor",
+    "answer_pattern": [
+      "(?:(?:the (?:atlas ft-200 )?default training profile|the default profile) is )?harbor",
+      "(?:for (?:the )?(?:atlas )?ft-200, )?harbor is (?:the )?(?:default|preset) (?:training )?profile(?: for (?:the )?(?:atlas )?ft-200)?",
+      "(?:the )?(?:default|preset) (?:training )?profile for (?:the )?(?:atlas )?ft-200 is harbor"
+    ],
     "expected_evidence": [
       {
         "manual": "atlas-ft200-simulator-manual.pdf",
@@ -18,7 +22,7 @@
     "manual": "atlas-ft200-simulator-manual.pdf",
     "session_id": "atlas-ft200",
     "expected_answer": "Every 12 practice sessions",
-    "answer_pattern": "(?:(?:the simulated )?indicator check is due |it is due )?every 12 practice sessions",
+    "answer_pattern": "(?:(?:the )?(?:simulated )?indicator check is due |it is due )?every 12 practice sessions",
     "expected_evidence": [
       {
         "manual": "atlas-ft200-simulator-manual.pdf",
@@ -35,7 +39,8 @@
     "expected_answer": "Blue Ledger",
     "answer_pattern": [
       "(?:(?:you should )?record (?:it|(?:(?:each|the) )?(?:simulated )?indicator check) in the |the )?blue ledger",
-      "(?:(?:each|the) )?(?:simulated )?indicator check (?:should be|is) (?:recorded|logged) in (?:the )?blue ledger"
+      "(?:(?:each|the) )?(?:simulated )?indicator check (?:should be|is) (?:recorded|logged) in (?:the )?blue ledger",
+      "use (?:the )?blue ledger to (?:log|record) (?:it|the check|(?:(?:each|the) )?(?:simulated )?indicator check)"
     ],
     "expected_evidence": [
       {
@@ -66,7 +71,10 @@
     "question": "What does message D-14 mean?",
     "manual": "atlas-ft200-simulator-manual.pdf",
     "expected_answer": "The practice export queue is paused",
-    "answer_pattern": "(?:(?:message )?d-14 (?:means |indicates )(?:that )?)?the practice export queue is paused",
+    "answer_pattern": [
+      "(?:(?:message )?d-14 (?:means |indicates )(?:that )?)?the practice export queue is paused",
+      "(?:message )?d-14 (?:is the code for|signals) (?:a|the) paused practice export queue"
+    ],
     "expected_evidence": [
       {
         "manual": "atlas-ft200-simulator-manual.pdf",
@@ -117,7 +125,11 @@
     "id": "bench-09",
     "question": "What is the Atlas FT-210 default training profile? Give the profile name.",
     "expected_answer": "Summit",
-    "answer_pattern": "(?:(?:the (?:atlas ft-210 )?default training profile|the default profile) is )?summit",
+    "answer_pattern": [
+      "(?:(?:the (?:atlas ft-210 )?default training profile|the default profile) is )?summit",
+      "(?:for (?:the )?(?:atlas )?ft-210, )?summit is (?:the )?(?:default|preset) (?:training )?profile(?: for (?:the )?(?:atlas )?ft-210)?",
+      "(?:the )?(?:default|preset) (?:training )?profile for (?:the )?(?:atlas )?ft-210 is summit"
+    ],
     "expected_evidence": [
       {
         "manual": "atlas-ft210-simulator-manual.pdf",
@@ -132,7 +144,7 @@
     "manual": "atlas-ft210-simulator-manual.pdf",
     "session_id": "atlas-ft210",
     "expected_answer": "Every 18 practice sessions",
-    "answer_pattern": "(?:(?:the simulated )?indicator check is due |it is due )?every 18 practice sessions",
+    "answer_pattern": "(?:(?:the )?(?:simulated )?indicator check is due |it is due )?every 18 practice sessions",
     "expected_evidence": [
       {
         "manual": "atlas-ft210-simulator-manual.pdf",
@@ -149,7 +161,8 @@
     "expected_answer": "Copper Ledger",
     "answer_pattern": [
       "(?:(?:you should )?record (?:it|(?:(?:each|the) )?(?:simulated )?indicator check) in the |the )?copper ledger",
-      "(?:(?:each|the) )?(?:simulated )?indicator check (?:should be|is) (?:recorded|logged) in (?:the )?copper ledger"
+      "(?:(?:each|the) )?(?:simulated )?indicator check (?:should be|is) (?:recorded|logged) in (?:the )?copper ledger",
+      "use (?:the )?copper ledger to (?:log|record) (?:it|the check|(?:(?:each|the) )?(?:simulated )?indicator check)"
     ],
     "expected_evidence": [
       {
@@ -180,7 +193,10 @@
     "question": "What does message D-14 mean?",
     "manual": "atlas-ft210-simulator-manual.pdf",
     "expected_answer": "The practice export queue is full",
-    "answer_pattern": "(?:(?:message )?d-14 (?:means |indicates )(?:that )?)?the practice export queue is full",
+    "answer_pattern": [
+      "(?:(?:message )?d-14 (?:means |indicates )(?:that )?)?the practice export queue is full",
+      "(?:message )?d-14 (?:is the code for|signals) (?:a|the) full practice export queue"
+    ],
     "expected_evidence": [
       {
         "manual": "atlas-ft210-simulator-manual.pdf",
@@ -194,7 +210,11 @@
     "question": "Which mode does a practice session start in? Give the mode name.",
     "manual": "atlas-ft210-simulator-manual.pdf",
     "expected_answer": "Guided mode",
-    "answer_pattern": "(?:(?:a |the )?practice session starts in )?guided(?: mode)?",
+    "answer_pattern": [
+      "(?:(?:a |the )?practice session starts in )?guided(?: mode)?",
+      "(?:once|after) (?:the|a) classroom code is accepted, (?:a|the) practice session starts in guided(?: mode)?",
+      "(?:a|the) practice session starts in guided(?: mode)? (?:once|after) (?:the|a) classroom code is accepted"
+    ],
     "expected_evidence": [
       {
         "manual": "atlas-ft210-simulator-manual.pdf",
@@ -211,7 +231,9 @@
     "answer_pattern": [
       "(?:(?:the )?(?:exported report|report export) (?:also )?includes )?(?:the )?exercise difficulty",
       "(?:(?:besides|in addition to) the practice group, )?(?:the )?(?:exported report|report export) (?:also )?includes (?:the )?exercise difficulty(?: (?:besides|in addition to|along with) the practice group)?",
-      "(?:the )?(?:other|additional) (?:report )?field is (?:the )?exercise difficulty"
+      "(?:the )?(?:other|additional) (?:report )?field is (?:the )?exercise difficulty",
+      "(?:the )?exercise difficulty is (?:the )?(?:other|additional) (?:report )?field in (?:the )?(?:export|exported report)",
+      "(?:(?:besides|in addition to) the practice group, )?(?:the )?exercise difficulty is (?:included|listed) in (?:the )?exported report"
     ],
     "expected_evidence": [
       {
@@ -231,7 +253,11 @@
     "id": "bench-17",
     "question": "What is the Orion QC-40 default training profile? Give the profile name.",
     "expected_answer": "Meadow",
-    "answer_pattern": "(?:(?:the (?:orion qc-40 )?default training profile|the default profile) is )?meadow",
+    "answer_pattern": [
+      "(?:(?:the (?:orion qc-40 )?default training profile|the default profile) is )?meadow",
+      "(?:for (?:the )?(?:orion )?qc-40, )?meadow is (?:the )?(?:default|preset) (?:training )?profile(?: for (?:the )?(?:orion )?qc-40)?",
+      "(?:the )?(?:default|preset) (?:training )?profile for (?:the )?(?:orion )?qc-40 is meadow"
+    ],
     "expected_evidence": [
       {
         "manual": "orion-qc40-simulator-manual.pdf",
@@ -264,7 +290,8 @@
     "answer_pattern": [
       "(?:(?:you should )?record (?:it|(?:(?:each|the) )?(?:simulated )?ready-check) in the |the )?green register",
       "(?:(?:each|the) )?(?:simulated )?ready[- ]check (?:should be|is) (?:recorded|logged) in (?:the )?green register",
-      "(?:you should )?(?:record|log) (?:it|(?:(?:each|the) )?(?:simulated )?ready[- ]check) in (?:the )?green register"
+      "(?:you should )?(?:record|log) (?:it|(?:(?:each|the) )?(?:simulated )?ready[- ]check) in (?:the )?green register",
+      "use (?:the )?green register to (?:log|record) (?:it|the check|(?:(?:each|the) )?(?:simulated )?ready[- ]check)"
     ],
     "expected_evidence": [
       {
@@ -282,7 +309,8 @@
     "answer_pattern": [
       "(?:(?:the )?scenario moves to )?(?:the )?archive(?: tab)?",
       "instructor review (?:begins|starts) after (?:the )?scenario (?:moves to|is moved to|enters) (?:the )?archive(?: tab)?",
-      "(?:(?:the )?scenario (?:moves to|is moved to|enters) )?(?:the )?archive(?: tab)? before instructor review(?: (?:begins|starts))?"
+      "(?:(?:the )?scenario (?:moves to|is moved to|enters) )?(?:the )?archive(?: tab)? before instructor review(?: (?:begins|starts))?",
+      "(?:the )?scenario (?:moves to|is moved to|enters) (?:the )?archive(?: tab)? before (?:the )?instructor (?:begins|starts) reviewing (?:it|the scenario)"
     ],
     "expected_evidence": [
       {
@@ -314,7 +342,7 @@
     "answer_pattern": [
       "(?:(?:default (?:training )?profile|profile):? )?meadow(?:[,;.]| and|[-–—])? (?:(?:report )?export format:? )?tsv",
       "(?:1\\. )?(?:the )?(?:orion qc-40 )?default (?:training )?profile(?: for (?:the )?orion qc-40)?(?::| is) meadow(?:[,;.]| and)? (?:and |2\\. )?(?:the |its )?(?:report )?export format(?::| is) tsv",
-      "(?:the )?(?:orion qc-40 )?(?:uses meadow as (?:its|the) default (?:training )?profile|(?:has|defaults to) (?:the )?meadow (?:training )?profile)(?:,)? and exports (?:its )?(?:practice )?reports? (?:in|as) tsv(?: format)?"
+      "(?:the )?(?:orion qc-40 )?(?:uses meadow as (?:its|the) default (?:training )?profile|has (?:the )?meadow (?:training )?profile|defaults to (?:the )?meadow(?: (?:training )?profile)?)(?:,)? and exports (?:its )?(?:practice )?reports? (?:in|as) tsv(?: format)?"
     ],
     "expected_evidence": [
       {
