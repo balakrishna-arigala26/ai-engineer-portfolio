@@ -9,7 +9,7 @@ DURATION = re.compile(r"\b(\d+(?:\.\d+)?)\s*[- ]?\s*(hour|day|week|month|year)s?
 
 
 def intervals_supported(answer: str, sources: list[SourcePassage], references: set[int]) -> bool:
-    """Check name-first comparisons where each manual gives one clear interval.
+    """Check explicit comparisons where each manual gives one clear interval.
 
     Use only distinct leading names shared by a filename and its passage heading.
     Leave ambiguous headings and multi-schedule manuals to ordinary citation checks.
@@ -34,11 +34,17 @@ def intervals_supported(answer: str, sources: list[SourcePassage], references: s
         return True
     marker = re.compile(r"\b(?:" + "|".join(map(re.escape, names)) + r")\b")
     for sentence in re.split(r"[!?;\n]|\.(?!\d)", answer.casefold()):
-        mentions = list(marker.finditer(sentence))
-        for index, mention in enumerate(mentions):
-            end = mentions[index + 1].start() if index + 1 < len(mentions) else len(sentence)
-            claims = set(DURATION.findall(sentence[mention.end():end]))
+        # Prefer "30 days for Atlas" over the previous name in a comparison.
+        for duration in DURATION.finditer(sentence):
+            after = sentence[duration.end():]
+            prefix = re.match(r"\s+for\s+(?:the\s+)?", after)
+            mention = marker.match(after, prefix.end()) if prefix else None
+            if not mention:
+                previous = list(marker.finditer(sentence, 0, duration.start()))
+                if not previous:
+                    continue
+                mention = previous[-1]
             evidence = intervals[mention[0]]
-            if claims and (not evidence or (len(evidence) == 1 and claims != evidence)):
+            if not evidence or (len(evidence) == 1 and duration.groups() not in evidence):
                 return False
     return True

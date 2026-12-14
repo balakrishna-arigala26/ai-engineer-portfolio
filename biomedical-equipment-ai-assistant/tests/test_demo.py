@@ -131,6 +131,9 @@ class DemoTest(unittest.TestCase):
         )
         for draft, valid in (
             (captured, False),
+            ("The inlet filter inspection interval is every 30 days for the Atlas Training Unit "
+             "and every 90 days for the Orion Training Console [1, 2].", True),
+            ("90 days for Atlas and 30 days for Orion [1, 2].", False),
             ("Atlas every 90 days and Orion every 30 days [1, 2].", False),
             ("Atlas every 30 days and Orion every 90 hours [1, 2].", False),
             ("Atlas every 30 days and Orion every 90 days [1, 2].", True),

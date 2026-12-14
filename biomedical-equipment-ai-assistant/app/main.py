@@ -59,7 +59,7 @@ app.add_middleware(
 
 @app.get("/health")
 def health_check():
-    return {"status": "healthy", "service": "biomedical-ai"}
+    return {"status": "healthy", "service": "biomedical-ai", "version": "1.0.0"}
 
 
 @app.get("/manuals")

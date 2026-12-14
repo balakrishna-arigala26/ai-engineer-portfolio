@@ -2,6 +2,7 @@ import atexit
 import os
 import runpy
 
+import requests
 import streamlit as st
 
 from app.serve_demo import API_URL, PROJECT_DIR, start_demo_api, stop
@@ -24,14 +25,31 @@ def start_api():
     return process
 
 
+@st.cache_resource
+def verified_api(version):
+    # Streamlit may hot-reload the UI while retaining the previous API process.
+    process = start_api()
+    for attempt in range(2):
+        if process.poll() is None:
+            response = requests.get(f"{API_URL}/health", timeout=5)
+            if response.ok and response.json().get("version") == version:
+                return process
+        if attempt == 0:
+            stop(process)
+            start_api.clear()
+            process = start_api()
+    raise RuntimeError("The demo API version does not match this release.")
+
+
 try:
     with st.spinner("Starting the sample manual library…"):
-        api = start_api()
-except RuntimeError as exc:
+        api = verified_api("1.0.0")
+except (RuntimeError, requests.RequestException) as exc:
     st.error(str(exc))
     st.stop()
 
 if api.poll() is not None:
+    verified_api.clear()
     start_api.clear()
     st.error("The demo API stopped. Reload this page to restart it.")
     st.stop()
