@@ -18,6 +18,7 @@ from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
 
 from app.citations import citation_references
+from app.intervals import intervals_supported
 from app.models import ChatResponse, SourcePassage
 from app.session_manuals import PREFIX, SessionManuals
 
@@ -181,16 +182,25 @@ class BiomedicalAIEngine:
             answer = NO_ANSWER
             if sources:
                 chain = ANSWER_PROMPT | self.llm | StrOutputParser()
+                # Withhold cross-manual drafts until their intervals have been checked.
+                comparison = len({source.manual for source in sources}) > 1
                 chunks = []
                 async with aclosing(chain.astream(inputs)) as stream:
                     async for chunk in stream:
                         if chunk:
                             chunks.append(chunk)
-                            yield chunk
+                            if not comparison:
+                                yield chunk
                 generated = "".join(chunks).strip()
                 references = citation_references(generated)
-                if references and references <= {source.reference for source in sources}:
+                if (
+                    references
+                    and references <= {source.reference for source in sources}
+                    and intervals_supported(generated, sources, references)
+                ):
                     answer = generated
+                    if comparison:
+                        yield answer
                 if session_manual:
                     session_manual.history = [*history, HumanMessage(question), AIMessage(answer)][-12:]
                 else:

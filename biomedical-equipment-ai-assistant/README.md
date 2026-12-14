@@ -2,6 +2,15 @@
 
 A Streamlit app for asking questions about biomedical equipment manuals and checking the cited pages. The FastAPI backend handles ingestion, hybrid retrieval, and conversational context.
 
+## V1.0 scope and architecture
+
+This portfolio demo uses fictional manuals. Always inspect the underlying passages. The demo has no validation for real equipment servicing or clinical use.
+
+1. Streamlit sends questions and the selected manual to FastAPI. PDF ingestion preserves the filename, printed page label and PDF page number.
+2. For follow-ups, Gemini rewrites the question using earlier questions in the session. The retriever combines BM25 keyword matches with Chroma vector search and supplies up to six passages.
+3. Gemini drafts a cited answer. The engine checks citation syntax and passage IDs before storing the final response. When retrieval spans multiple manuals, the engine buffers the draft so rejected comparisons never reach the screen.
+4. For comparisons such as “Atlas every 30 days and Orion every 90 days [1, 2]”, the engine matches distinct leading names shared by filenames and passage headings. It compares numeric intervals following each name with the cited text. A conflicting value or unit for a single known interval triggers abstention. Ambiguous names, multiple schedules, reversed phrasing and equivalent unit conversions can lead to missed conflicts or unnecessary abstentions. Other factual claims still require human review.
+
 ## Demo
 
 **Start with a preloaded manual.** The Atlas and Orion samples are ready to search as soon as the app opens. [Open the live demo](https://biomedical-equipment-ai-assistant.streamlit.app/)
@@ -9,6 +18,7 @@ A Streamlit app for asking questions about biomedical equipment manuals and chec
 1. Under **Search manual**, use the preselected **Atlas Training Unit** or switch to **Orion Training Console**.
 2. Ask “How often should I inspect the inlet filter?” Then ask “Where should I record it?” in the same chat.
 3. Open **Retrieved manual passages** to check the supporting text. Atlas cites page **M-10** and Orion cites page **C-4**.
+4. Select **All manuals** and ask “Compare the inlet filter inspection intervals for Atlas Training Unit and Orion Training Console. Give each interval once, then group both citations in one bracket.” Verify 30 days for Atlas and 90 days for Orion.
 
 [See the live benchmark results](#live-demo-benchmark) for citation accuracy and time to first text, including follow-up questions.
 

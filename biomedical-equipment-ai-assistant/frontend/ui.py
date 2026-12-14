@@ -144,7 +144,7 @@ def session_uploads(headers):
 
 st.set_page_config(page_title="Biomedical Equipment AI Assistant")
 st.title("Biomedical Equipment AI Assistant")
-st.caption("Ask a question about an equipment manual and check the source passages.")
+st.caption("V1.0 · Portfolio demo · Check answers against the cited manual pages.")
 if DEMO_MODE:
     st.subheader("Start with a preloaded manual")
     st.caption("Atlas and Orion are fictional sample manuals ready to search.")

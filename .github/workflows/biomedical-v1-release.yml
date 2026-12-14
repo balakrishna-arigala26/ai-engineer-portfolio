@@ -1,0 +1,26 @@
+name: Biomedical V1 release
+
+on:
+  push:
+    tags: ['biomedical-v1.0.0']
+
+permissions: {}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the verified Biomedical tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create biomedical-v1.0.0 --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Biomedical Equipment AI Assistant v1.0.0" \
+            --notes "Ask questions across fictional equipment manuals, follow up in context and inspect the cited pages. V1 checks grouped citations and screens named comparisons for conflicting numeric intervals.
+
+          [Try the Streamlit demo](https://biomedical-equipment-ai-assistant.streamlit.app/) · [Architecture, tests and limitations](https://github.com/$GITHUB_REPOSITORY/tree/biomedical-v1.0.0/biomedical-equipment-ai-assistant)
+
+          Portfolio demonstration with synthetic manuals. Unsuitable for clinical or equipment servicing decisions."
