@@ -9,7 +9,7 @@ This portfolio demo uses fictional manuals. Always inspect the underlying passag
 1. Streamlit sends questions and the selected manual to FastAPI. PDF ingestion preserves the filename, printed page label and PDF page number.
 2. For follow-ups, Gemini rewrites the question using earlier questions in the session. The retriever combines BM25 keyword matches with Chroma vector search and supplies up to six passages.
 3. Gemini drafts a cited answer. The engine checks citation syntax and passage IDs before storing the final response. When retrieval spans multiple manuals, the engine buffers the draft so rejected comparisons never reach the screen.
-4. For comparisons such as “Atlas every 30 days and Orion every 90 days [1, 2]”, the engine matches distinct leading names shared by filenames and passage headings. It compares numeric intervals following each name with the cited text. A conflicting value or unit for a single known interval triggers abstention. Ambiguous names, multiple schedules, reversed phrasing and equivalent unit conversions can lead to missed conflicts or unnecessary abstentions. Other factual claims still require human review.
+4. For comparisons such as “Atlas every 30 days and Orion every 90 days [1, 2]”, the engine matches distinct leading names shared by filenames and passage headings. It compares numeric intervals following each name or preceding “for [name]” with the cited text. A conflicting value or unit for a single known interval triggers abstention. Ambiguous names, multiple schedules, implicit references and equivalent unit conversions can lead to missed conflicts or unnecessary abstentions. Other factual claims still require human review.
 
 ## Demo
 
@@ -173,6 +173,8 @@ The app answered both with “I cannot find this in the uploaded manuals.”
 Run the UI-to-API integration test with `uv run python -m unittest discover -s tests -v`. It uses Streamlit's app testing API, a loopback FastAPI server, a temporary Chroma database, synthetic PDFs, and deterministic substitutes for Gemini. It checks that a text chunk reaches the client before generation finishes, plus manual selection, follow-up retrieval, page labels, abstention, and interrupted streams.
 
 ## Multi-page benchmark
+
+The 14 December 2026 V1 candidate run with live Gemini scored 20/20 for answer correctness, 20/20 for citation support and 4/4 for abstention. Results apply to these fictional fixtures only. A separate integration test exercises the Atlas and Orion interval comparison in both word orders.
 
 The [24 labeled questions](eval/benchmark_cases.json) use three original, fictional four-page classroom-simulator manuals. These benchmark fixtures can be shared and contain no vendor documents or clinical instructions.
 
