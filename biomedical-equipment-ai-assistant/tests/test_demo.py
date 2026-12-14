@@ -120,6 +120,32 @@ class DemoTest(unittest.TestCase):
                 self.assertEqual({source["reference"] for source in final["sources"]}, {1, 2})
                 self.assertEqual(final["answer"], draft if valid else NO_ANSWER)
 
+    def test_comparison_checks_intervals_before_streaming(self):
+        captured = (
+            'The inlet filter inspection interval for the Atlas Training Unit is every 30 days, and for '
+            'the Orion Training Console, it is every 30 days [1, 2] (note: the Orion inlet filter must be'
+            " inspected every 90 days [1]). Wait, let's look closer at the text: Atlas Training Unit: "
+            'Inspect the inlet filter every 30 days [2]. Orion Training Console: Inspect the inlet filter'
+            ' every 90 days [1]. The inlet filter inspection interval for the Atlas Training Unit is '
+            'every 30 days, and for the Orion Training Console, it is every 90 days [1, 2].'
+        )
+        for draft, valid in (
+            (captured, False),
+            ("Atlas every 90 days and Orion every 30 days [1, 2].", False),
+            ("Atlas every 30 days and Orion every 90 hours [1, 2].", False),
+            ("Atlas every 30 days and Orion every 90 days [1, 2].", True),
+            ("**Orion Training Console**: 90 days. **Atlas Training Unit**: 30 days [1, 2].", True),
+        ):
+            with self.subTest(draft=draft), patch.object(self.engine, "llm", RunnableLambda(lambda _: draft)):
+                response = self.client.post(
+                    "/ask-stream", headers={"Accept": "application/x-ndjson"},
+                    json={"question": "Compare inlet filter inspection intervals.", "session_id": str(uuid4())},
+                )
+                self.assertEqual(response.status_code, 200)
+                events = [json.loads(line) for line in response.iter_lines()]
+                self.assertEqual(events[-1]["response"]["answer"], draft if valid else NO_ANSWER)
+                self.assertEqual("".join(event["text"] for event in events[:-1]), draft if valid else "")
+
     def test_uploads_require_an_admin_token(self):
         pdf = (demo.SAMPLE_MANUALS / ATLAS).read_bytes()
         files = {"files": ("admin-sample.pdf", pdf, "application/pdf")}
