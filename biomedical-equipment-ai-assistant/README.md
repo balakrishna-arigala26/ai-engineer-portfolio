@@ -195,10 +195,11 @@ You can omit `--manuals-dir` to use an existing index. Older datasets with `expe
 
 ### Answer scorer validation
 
-The [separate validation set](eval/answer_scorer_validation.json) pairs a valid answer with a plausible wrong answer for 12 existing benchmark questions. The wrong answers include model swaps, changed units, unsupported conditions, and contradictions within otherwise correct replies. The examples are kept separate from the accepted answer patterns so they can expose gaps in those patterns.
+The [development examples](eval/answer_scorer_validation.json) pair a valid answer with a plausible wrong answer for 12 existing benchmark questions. A [separate validation set](eval/answer_scorer_holdout.json) checks the revised patterns on fresh wording for existing questions. Wrong answers include model swaps, changed units, unsupported conditions, and contradictions within otherwise correct replies.
 
-Run the answer-only audit from this project folder. It uses the existing scorer locally and reports correct answers accepted, wrong answers rejected, and the case IDs for any errors. The test suite guards against false accepts on these examples.
+Run either audit from this project folder. The runner reports correct answers accepted, wrong answers rejected, and the case IDs for any errors. CI checks the expected decisions on the development examples and guards against false accepts on the separate validation set.
 
 ```bash
 uv run --locked python -m eval.evaluate_answer_scorer
+uv run --locked python -m eval.evaluate_answer_scorer --responses eval/answer_scorer_holdout.json
 ```
